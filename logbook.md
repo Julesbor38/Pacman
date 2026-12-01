@@ -236,6 +236,14 @@ Template to copy for each session:
 - Tested: (to fill in)
 - Next step: (to fill in)
 
+## 2026-12-01 — Main loop timing without pygame.time.Clock
+- Who: ajeloyan
+- Done: removed `pygame.time.Clock` from `ui/app.py` (no MLX equivalent). The main loop now measures time with `time.monotonic()` and waits with `time.sleep()` to stay at 60 FPS (`FPS` and `FRAME_TIME` constants). Each frame computes `dt` (time since the previous frame, in seconds), and the new `App.update(dt)` passes it to `Screen.update(dt)` of the current screen. Loop order: events, update, render.
+- Decided: `time.monotonic()` rather than `time.time()`, because it never goes back when the system clock changes. `dt` is capped at 0.1 s so that a frozen window (window moved, lag) does not make Pac-Man or the ghosts jump through walls on the next frame.
+- Blocked / solution: `App.update` was first written without the `dt` parameter, which mypy reported (`Missing positional argument "dt"`). Fixed by passing `dt` through.
+- Tested: `make lint` passes. Main loop run headless for 2 seconds: 121 frames (about 60 FPS), maximum `dt` 0.0169 s.
+- Next step: catch `pygame.error` and Ctrl+C in `pac-man.py` (no traceback), then the highscores screen.
+
 ## Notes
 - AI assistance: Claude (Anthropic) was used to explain concepts and draft parts of the code. This must be declared in the README, as the subject requires.
 

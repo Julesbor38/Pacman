@@ -29,7 +29,7 @@ class App:
             width: Width of the window, in pixels.
             height: Height of the window, in pixels.
         """
-        pygame.init()
+        pygame.display.init()
         self.screens: dict[State, Screen] = {
             State.MENU: MainMenu(),
             State.INSTRUCTIONS: InstructionsScreen(config),
