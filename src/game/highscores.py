@@ -124,3 +124,68 @@ class Highscores:
                 self.scores.append(Score(name, score))
             else:
                 _warn(f"invalid entry ignored: {entry}")
+        self._sort_and_trim()
+
+    def _sort_and_trim(self) -> None:
+        """Sort the scores from best to worst and keep the top MAX_SCORES.
+
+        The sort is stable: on a tie, the older score stays first.
+        """
+        self.scores.sort(key=lambda entry: entry.score, reverse=True)
+        del self.scores[MAX_SCORES:]
+
+    def is_highscore(self, score: int) -> bool:
+        """Check if a score is high enough to enter the table.
+
+        While the table is not full, every score enters. Once it is full,
+        the score must be strictly higher than the last one: on a tie,
+        the older score keeps its place.
+
+        Args:
+            score: The score to check.
+
+        Returns:
+            True if the score would enter the table, otherwise False.
+        """
+        if len(self.scores) < MAX_SCORES:
+            return True
+        return score > self.scores[-1].score
+
+    def add(self, name: str, score: int) -> bool:
+        """Add a score to the table if it is valid and high enough.
+
+        Spaces around the name are removed first. The table is then
+        sorted again and cut to MAX_SCORES entries. The file is not
+        written: call save() for that.
+
+        Args:
+            name: Player name, checked with Score.is_valid_name.
+            score: Final score, checked with Score.is_valid_score.
+
+        Returns:
+            True if the score was added, False if it was invalid or too
+            low to enter the table.
+        """
+        name = name.strip()
+        if not Score.is_valid_name(name) or not Score.is_valid_score(score):
+            return False
+        if not self.is_highscore(score):
+            return False
+        self.scores.append(Score(name, score))
+        self._sort_and_trim()
+        return True
+
+    def save(self) -> None:
+        """Write the scores to the file, creating it if necessary.
+
+        The file holds a JSON list of {"name": ..., "score": ...}
+        objects, the format read by load(). If the file cannot be
+        written, a warning is printed and the game goes on: this method
+        never raises.
+        """
+        data = [{"name": s.name, "score": s.score} for s in self.scores]
+        try:
+            with self.path.open("w", encoding="utf-8") as file:
+                json.dump(data, file, indent=4)
+        except OSError as error:
+            _warn(f"cannot save {self.path}: {error}")
