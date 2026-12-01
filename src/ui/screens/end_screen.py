@@ -30,7 +30,7 @@ class EndScreen(Screen):
         self.score: int = 0
         self.name: str = ""
         self.entering: bool = False
-    
+
     def start(self, score: int) -> None:
         """Start the end screen with the given score.
 
@@ -44,7 +44,7 @@ class EndScreen(Screen):
         self.score = score
         self.name = ""
         self.entering = self.highscores.is_highscore(score)
-    
+
     def handle_event(self, event: pygame.event.Event) -> State | None:
         """Handle key presses for name entry and screen exit.
 
@@ -95,13 +95,13 @@ class EndScreen(Screen):
             The character, or an empty string for any other key.
         """
         if pygame.K_a <= key <= pygame.K_z:
-            return chr(key)
+            return chr(key).upper()
         if pygame.K_0 <= key <= pygame.K_9:
             return chr(key)
         if key == pygame.K_SPACE:
             return " "
         return ""
-    
+
     def render(self, surface: pygame.Surface) -> None:
         """Draw the title, the final score and the name entry or a hint.
 
