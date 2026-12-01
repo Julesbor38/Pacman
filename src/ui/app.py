@@ -9,6 +9,7 @@ from .screens.instructions import InstructionsScreen
 from ..parsing import Config
 from .screens.highscores import HighscoresScreen
 from ..game.highscores import Highscores
+from .screens.end_screen import EndScreen
 
 FPS = 60
 FRAME_TIME = 1 / FPS
@@ -38,11 +39,15 @@ class App:
             State.MENU: MainMenu(),
             State.INSTRUCTIONS: InstructionsScreen(config),
             State.HIGHSCORES: HighscoresScreen(self.highscores),
+            State.GAME_OVER: EndScreen(self.highscores, won=False),
+            State.VICTORY: EndScreen(self.highscores, won=True),
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
         pygame.display.set_caption("Pac-Man")
         self.running = True
+        self.screens[State.VICTORY].start(1500)   # TEMP test
+        self.state = State.VICTORY                # TEMP test
 
     def handle_events(self) -> None:
         """Read events and forward them to the current screen.
