@@ -46,8 +46,6 @@ class App:
         self.screen = pygame.display.set_mode((width, height))
         pygame.display.set_caption("Pac-Man")
         self.running = True
-        self.screens[State.VICTORY].start(1500)   # TEMP test
-        self.state = State.VICTORY                # TEMP test
 
     def handle_events(self) -> None:
         """Read events and forward them to the current screen.
