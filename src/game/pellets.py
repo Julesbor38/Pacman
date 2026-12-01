@@ -32,7 +32,7 @@ class Pellets:
 def create_pellets(
     maze: list[list[int]], start: Cell | None = None
 ) -> Pellets:
-    """Put a pac-gum on every free cell, then a super pac-gum in each corner."""
+    """Put a pac-gum on every free cell, then a super pac-gum per corner."""
     height = len(maze)
     width = len(maze[0])
     pellets = Pellets()
