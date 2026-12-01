@@ -1,11 +1,15 @@
 """Main Pygame window controller."""
 
+import time
 import pygame
 from .screens.base import Screen
 from .screens.main_menu import MainMenu
 from .state import State
 from .screens.instructions import InstructionsScreen
 from ..parsing import Config
+
+FPS = 60
+FRAME_TIME = 1 / FPS
 
 
 class App:
@@ -33,16 +37,7 @@ class App:
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
         pygame.display.set_caption("Pac-Man")
-        self.clock = pygame.time.Clock()
         self.running = True
-
-    def run(self) -> None:
-        """Run the main loop until the user quits."""
-        while self.running:
-            self.handle_events()
-            self.render()
-            self.clock.tick(60)
-        pygame.quit()
 
     def handle_events(self) -> None:
         """Read events and forward them to the current screen.
@@ -65,3 +60,32 @@ class App:
         """Draw the current screen and display the new frame."""
         self.screens[self.state].render(self.screen)
         pygame.display.flip()
+
+    def update(self, dt: float) -> None:
+        """Update the game state and the screen.
+
+        Args:
+        dt: Time elapsed since the last frame, in seconds.
+        """
+        self.screens[self.state].update(dt)
+
+    def run(self) -> None:
+        """Run the main loop until the user quits.
+
+        Each frame handles the events, updates the current screen with the
+        elapsed time, draws it, then waits to stay at FPS frames per second.
+        """
+        last = time.monotonic()
+        while self.running:
+            start = time.monotonic()
+            dt = min(start - last, 0.1)
+            last = start
+
+            self.handle_events()
+            self.update(dt)
+            self.render()
+
+            elapsed = time.monotonic() - start
+            if elapsed < FRAME_TIME:
+                time.sleep(FRAME_TIME - elapsed)
+        pygame.quit()

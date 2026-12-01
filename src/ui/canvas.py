@@ -46,4 +46,3 @@ def draw_circle(
         for dx in range(-radius, radius + 1):
             if dx * dx + dy * dy <= radius * radius:
                 put_pixel(surface, cx + dx, cy + dy, color)
-
