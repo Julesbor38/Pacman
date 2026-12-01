@@ -43,15 +43,15 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 10 | Launcher `pac-man.py` and `src/` structure | ajeloyan | Done | Easy | |
 | 11 | Application window | ajeloyan | Done | Easy | |
 | 12 | Bitmap font and pixel drawing (`canvas.py`, `font.py`) | jbordelli | Done | Medium | no `pygame.font` |
-| 13 | Check that every pygame call is MLX-equivalent | both | To check | Medium | list them in README |
+| 13 | Check that every pygame call is MLX-equivalent | both | To check | Medium | list them in README; menu, instructions, highscores, end screens and `app.py` no longer use `pygame.font` or `pygame.time` |
 
 ### Phase 3 — Menu
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 14 | Main menu: START GAME, HIGHSCORES, INSTRUCTIONS, QUIT | ajeloyan | In progress | Medium | |
-| 15 | Instructions screen | ajeloyan | To do | Easy | |
-| 16 | Highscores screen | ajeloyan | To do | Easy | needs #31 |
+| 14 | Main menu: START GAME, HIGHSCORES, INSTRUCTIONS, QUIT | ajeloyan | Done | Medium | labels follow the subject: View Highscores, Exit; Start Game leads nowhere until the game screen exists |
+| 15 | Instructions screen | ajeloyan | Done | Easy | values read from the config; cheat mode line still a placeholder |
+| 16 | Highscores screen | ajeloyan | Done | Easy | |
 
 ### Phase 4 — Level
 
@@ -86,16 +86,16 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 30 | Score: pac-gum, super pac-gum, ghost | to confirm | To do | Easy | |
-| 31 | Save and load highscores as JSON, robust to file errors | to confirm | To check | Medium | |
-| 32 | Name entry: 10 characters max, alphanumeric and spaces | to confirm | To do | Medium | |
+| 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py`; checked with a script, pytest tests still to write (#38) |
+| 32 | Name entry: 10 characters max, alphanumeric and spaces | ajeloyan | Done | Medium | in `ui/screens/end_screen.py` |
 
 ### Phase 8 — Game flow
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 33 | Next level keeps score and lives | to confirm | To do | Medium | |
-| 34 | Game over and win screens | to confirm | To do | Medium | |
-| 35 | Pause menu (P): resume or back to menu | to confirm | To do | Easy | |
+| 34 | Game over and win screens | ajeloyan | In progress | Medium | screens done; not reachable yet, the game screen must call `start(score)` |
+| 35 | Pause menu (P): resume or back to menu | to confirm | To do | Easy | key to agree on: the instructions screen currently says Escape |
 | 36 | At least 10 levels, first one from seed 42 | to confirm | To do | Easy | |
 | 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
 
@@ -104,9 +104,9 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 38 | pytest tests on the game logic | both | To do | Medium | |
-| 39 | flake8 and mypy pass | both | To do | Easy | |
+| 39 | flake8 and mypy pass | both | In progress | Easy | `make lint` passes on 2026-12-01; to keep checking before each commit |
 | 40 | Makefile: install, run, debug, clean, lint | to confirm | To check | Easy | |
-| 41 | Complete `.gitignore` (`dist/`, `*.egg-info/`, `highscore.json`) | to confirm | To do | Easy | |
+| 41 | Complete `.gitignore` (`dist/`, `*.egg-info/`, `highscore.json`) | to confirm | In progress | Easy | `highscore.json` added; `dist/`, `build/`, `*.egg-info/` still missing |
 
 ### Phase 10 — Documentation and delivery
 
@@ -236,6 +236,14 @@ Template to copy for each session:
 - Tested: (to fill in)
 - Next step: (to fill in)
 
+## 2026-12-01 — Bitmap font in the menu and instructions screens
+- Who: ajeloyan
+- Done: `main_menu.py` and `instructions.py` drew their text with `pygame.font`, against our MLX decision. Both now use `draw_text` and `text_width` from `ui/font.py`. Menu label "Highscores" renamed "View Highscores", as in the subject. Instruction lines rewritten to use only characters the font has (no `/`, `,` or `?`).
+- Decided: keep the bitmap font rather than `pygame.font`. `mlx_string_put` exists, so `pygame.font` could be argued for, but its sizes, anti-aliasing and rendering to a surface go beyond the MLX, and we had already agreed on the bitmap font.
+- Blocked / solution: arguments passed to `draw_text` in the wrong order (text before x and y), which crashed with `AttributeError`. An editor autocompletion kept suggesting that wrong order. Fixed by following the signature in `font.py`; mypy reports this kind of mistake.
+- Tested: `make lint` passes. Both screens rendered to images and checked: text centered, nothing cut, no missing character. Render time about 3 ms (menu) and 7 ms (instructions), under the 16 ms of a 60 FPS frame.
+- Next step: remove `pygame.time.Clock`.
+
 ## 2026-12-01 — Main loop timing without pygame.time.Clock
 - Who: ajeloyan
 - Done: removed `pygame.time.Clock` from `ui/app.py` (no MLX equivalent). The main loop now measures time with `time.monotonic()` and waits with `time.sleep()` to stay at 60 FPS (`FPS` and `FRAME_TIME` constants). Each frame computes `dt` (time since the previous frame, in seconds), and the new `App.update(dt)` passes it to `Screen.update(dt)` of the current screen. Loop order: events, update, render.
@@ -243,6 +251,33 @@ Template to copy for each session:
 - Blocked / solution: `App.update` was first written without the `dt` parameter, which mypy reported (`Missing positional argument "dt"`). Fixed by passing `dt` through.
 - Tested: `make lint` passes. Main loop run headless for 2 seconds: 121 frames (about 60 FPS), maximum `dt` 0.0169 s.
 - Next step: catch `pygame.error` and Ctrl+C in `pac-man.py` (no traceback), then the highscores screen.
+
+## 2026-12-01 — No traceback at startup or on Ctrl+C
+- Who: ajeloyan
+- Done: in `pac-man.py`, creating and running the app is wrapped in `try/except`: `KeyboardInterrupt` prints a short message, `pygame.error` and any other `Exception` print a clear message and exit with code 1, and `finally` calls `pygame.quit()`. In `app.py`, `pygame.init()` replaced by `pygame.display.init()`.
+- Decided: the last `except Exception` is a safety net so the evaluator never sees a traceback; the error message is still printed. Only the display module is initialized because we use no sound, which also matches the MLX.
+- Blocked / solution: on WSL, `pygame.init()` started the audio module and printed `ALSA lib ... [error.core]` lines (no sound card). Not an error of ours, but misleading during a review; gone with `pygame.display.init()`.
+- Tested: Ctrl+C during startup and while running, with and without `make`: only "Interrupted, bye!" is printed.
+- Next step: highscores.
+
+## 2026-12-01 — Highscores: storage, screen, name entry
+- Who: ajeloyan
+- Done:
+  - `game/highscores.py` (no pygame): `Score` dataclass with `is_valid_name` and `is_valid_score`, and `Highscores` with `load`, `is_highscore`, `add` and `save`. Top 10 kept, sorted from best to worst.
+  - `ui/screens/highscores.py`: top 10 in aligned columns, "No highscores yet" when empty, Escape back to the menu.
+  - `ui/screens/end_screen.py`: one `EndScreen` class used for both game over and victory (`won` parameter). `start(score)` resets the name and shows the name entry only if the score enters the top 10. Enter saves, Escape skips, Backspace erases.
+  - `App` creates one `Highscores` object, loads it at startup and passes it to both screens.
+- Decided:
+  - Storage: JSON list of `{"name", "score"}` in the file named by `highscore_filename`. Missing file means an empty table, silently. Unreadable file, invalid JSON or wrong root type: warning on stderr and empty table. Invalid entries are skipped one by one; the valid ones are kept.
+  - Names: 1 to 10 characters, ASCII letters, digits and spaces only, not only spaces; stored in uppercase, as displayed. `isascii()` added to `isalnum()` because `isalnum()` alone accepts letters such as `é`, which the font cannot draw.
+  - Scores: `type(score) is int`, not `isinstance`, because `True` is an `int` in Python.
+  - Ties: a new score must be strictly higher than the 10th to enter; on equal scores the older one stays first (stable sort).
+  - Screens share the same `Highscores` object, so a new score shows up without reloading the file.
+  - Name typed with `event.key` (key code, like the MLX key hook) rather than `event.unicode` (SDL text input, no MLX equivalent).
+  - `is_valid_name` and `is_valid_score` return `TypeGuard[str]` and `TypeGuard[int]` so mypy knows the type after the check.
+- Blocked / solution: validation first written as instance methods, which needed a `Score` built from unchecked data and could crash on `"name": 42`; changed to static methods called before building the object. Wrong import (`..fonts` instead of `..font`) crashed `make run`. Names were first saved in lowercase while shown in uppercase; fixed with `.upper()`.
+- Tested (script and manual runs, no pytest yet): load on valid, broken, non-UTF-8, non-list, missing file and directory path; top 10 limit, ties, invalid names and scores, save then reload; save to a read-only folder and to a directory path (warning, no crash); key presses on the end screen (length limit, Backspace, ignored keys, empty name refused, Escape does not save). Highscores and end screens checked in `make run`, the end screen through a temporary start state since no game screen exists yet.
+- Next step: pytest tests for `game/highscores.py`; the game screen must call `start(score)` and switch to `GAME_OVER` or `VICTORY`.
 
 ## Notes
 - AI assistance: Claude (Anthropic) was used to explain concepts and draft parts of the code. This must be declared in the README, as the subject requires.
