@@ -5,6 +5,7 @@ import pygame
 from .base import Screen
 from ..state import State
 from ...parsing import Config
+from ..font import draw_text, text_width
 
 
 class InstructionsScreen(Screen):
@@ -20,13 +21,13 @@ class InstructionsScreen(Screen):
         Args:
             config: Game configuration loaded from the JSON file.
         """
-        self.font = pygame.font.Font(None, 32)
+        self.scale: int = 3
         self.lines: list[str] = [
             "INSTRUCTIONS",
             "",
-            "Arrows / WASD : move",
+            "Arrows or WASD : move",
             "Escape : pause",
-            "Cheat mode : ???",
+            "Cheat mode : soon",
             "",
             "Eat every pacgum to clear the level",
             "Avoid the ghosts: they cost you a life",
@@ -35,7 +36,7 @@ class InstructionsScreen(Screen):
             f"Pacgum: {config.points_per_pacgum} points",
             f"Super-pacgum: {config.points_per_super_pacgum} points",
             f"Ghost: {config.points_per_ghost} points",
-            f"{len(config.levels)} levels, {config.level_max_time}s each",
+            f"{len(config.levels)} levels - {config.level_max_time}s each",
             "",
             "Press Escape to go back",
         ]
@@ -67,7 +68,6 @@ class InstructionsScreen(Screen):
                 color = (255, 255, 0)
             else:
                 color = (255, 255, 255)
-            image = self.font.render(line, True, color)
             y = 40 + index * 32
-            x = (surface.get_width() - image.get_width()) // 2
-            surface.blit(image, (x, y))
+            x = (surface.get_width() - text_width(line, self.scale)) // 2
+            draw_text(surface, x, y, line, color, self.scale)

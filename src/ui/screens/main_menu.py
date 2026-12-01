@@ -2,6 +2,7 @@
 import pygame
 from .base import Screen
 from ..state import State
+from ..font import draw_text, text_width
 
 
 class MainMenu(Screen):
@@ -14,12 +15,12 @@ class MainMenu(Screen):
         """Create the menu options and select the first one."""
         self.options: list[tuple[str, State]] = [
             ("Start Game", State.PLAYING),
-            ("Highscores", State.HIGHSCORES),
+            ("View Highscores", State.HIGHSCORES),
             ("Instructions", State.INSTRUCTIONS),
             ("Exit", State.EXIT),
         ]
         self.selected: int = 0
-        self.font = pygame.font.Font(None, 48)
+        self.scale: int = 5
 
     def handle_event(self, event: pygame.event.Event) -> State | None:
         """Move the selection or confirm the selected option.
@@ -55,7 +56,6 @@ class MainMenu(Screen):
                 color = (255, 255, 0)
             else:
                 color = (255, 255, 255)
-            image = self.font.render(text, True, color)
             y = 200 + index * 60
-            x = (surface.get_width() - image.get_width()) // 2
-            surface.blit(image, (x, y))
+            x = (surface.get_width() - text_width(text, self.scale)) // 2
+            draw_text(surface, x, y, text, color, self.scale)
