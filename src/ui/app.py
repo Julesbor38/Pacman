@@ -7,6 +7,8 @@ from .screens.main_menu import MainMenu
 from .state import State
 from .screens.instructions import InstructionsScreen
 from ..parsing import Config
+from .screens.highscores import HighscoresScreen
+from ..game.highscores import Highscores
 
 FPS = 60
 FRAME_TIME = 1 / FPS
@@ -30,9 +32,12 @@ class App:
             height: Height of the window, in pixels.
         """
         pygame.display.init()
+        self.highscores = Highscores(config.highscore_filename)
+        self.highscores.load()
         self.screens: dict[State, Screen] = {
             State.MENU: MainMenu(),
             State.INSTRUCTIONS: InstructionsScreen(config),
+            State.HIGHSCORES: HighscoresScreen(self.highscores),
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
