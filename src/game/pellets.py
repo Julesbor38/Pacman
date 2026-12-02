@@ -1,5 +1,6 @@
 """Pac-gums and super pac-gums: where they are and what eating them gives."""
 
+import random
 from dataclasses import dataclass, field
 
 from ..maze import PILLAR_42
@@ -30,24 +31,33 @@ class Pellets:
 
 
 def create_pellets(
-    maze: list[list[int]], start: Cell | None = None
+    maze: list[list[int]], percent: int, seed: int, start: Cell | None = None
 ) -> Pellets:
-    """Put a pac-gum on every free cell, then a super pac-gum per corner."""
+    """Cover a percentage of free cells with pac-gums, and add corner pellets.
+
+    The four corners get a super pac-gum each and are left out of the
+    percentage. The same seed always gives the same placement.
+    """
     height = len(maze)
     width = len(maze[0])
-    pellets = Pellets()
-    for y in range(height):
-        for x in range(width):
-            if maze[y][x] != PILLAR_42 and (x, y) != start:
-                pellets.dots.add((x, y))
     corners = [
         (0, 0),
         (width - 1, 0),
         (0, height - 1),
         (width - 1, height - 1),
     ]
-    for corner in corners:
-        if corner in pellets.dots:
-            pellets.dots.remove(corner)
-            pellets.super_dots.add(corner)
+    free = [
+        (x, y)
+        for y in range(height)
+        for x in range(width)
+        if maze[y][x] != PILLAR_42
+        and (x, y) != start
+        and (x, y) not in corners
+    ]
+    count = round(len(free) * percent / 100)
+    rng = random.Random(seed)
+    pellets = Pellets(dots=set(rng.sample(free, count)))
+    for x, y in corners:
+        if maze[y][x] != PILLAR_42 and (x, y) != start:
+            pellets.super_dots.add((x, y))
     return pellets
