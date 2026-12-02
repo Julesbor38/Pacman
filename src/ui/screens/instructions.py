@@ -5,7 +5,7 @@ import pygame
 from .base import Screen
 from ..state import State
 from ...parsing import Config
-from ..font import draw_text, text_width
+from ..decor import draw_centered, draw_frame, draw_title
 
 
 class InstructionsScreen(Screen):
@@ -57,17 +57,17 @@ class InstructionsScreen(Screen):
         return None
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw every line centered, with the title in yellow.
+        """Draw the frame, the first line as a title, then the other lines.
+
+        The title uses draw_title (bigger, with a shadow), like the main
+        menu; every other line is centered in white.
 
         Args:
             surface: The surface to draw on.
         """
         surface.fill((0, 0, 0))
-        for index, line in enumerate(self.lines):
-            if index == 0:
-                color = (255, 255, 0)
-            else:
-                color = (255, 255, 255)
-            y = 40 + index * 32
-            x = (surface.get_width() - text_width(line, self.scale)) // 2
-            draw_text(surface, x, y, line, color, self.scale)
+        draw_frame(surface)
+        draw_title(surface, 40, self.lines[0], (255, 220, 0), 5)
+        for index, line in enumerate(self.lines[1:], start=1):
+            draw_centered(surface, 40 + index * 32, line,
+                          (255, 255, 255), self.scale)
