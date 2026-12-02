@@ -3,7 +3,7 @@
 import pygame
 
 from .base import Screen
-from ..font import draw_text, text_width
+from ..decor import draw_centered, draw_frame, draw_title
 from ..state import State
 from ...game.highscores import Highscores
 
@@ -54,9 +54,9 @@ class HighscoresScreen(Screen):
             lines.append("No highscores yet")
         for rank, entry in enumerate(self.highscores.scores, start=1):
             lines.append(f"{rank:>2}. {entry.name:<10} {entry.score:>7}")
-        lines += ["", "Press ESC to return to the menu"]
-        for index, line in enumerate(lines):
-            color = (255, 255, 0) if index == 0 else (255, 255, 255)
-            y = 40 + index * 36
-            x = (surface.get_width() - text_width(line, self.scale)) // 2
-            draw_text(surface, x, y, line, color, self.scale)
+        draw_frame(surface)
+        draw_title(surface, 40, lines[0], (255, 220, 0), 5)
+        for index, line in enumerate(lines[1:], start=1):
+            draw_centered(surface, 40 + index * 36, line,
+                          (255, 255, 255), self.scale)
+        draw_centered(surface, 530, "Escape : back", (120, 120, 140), 2)

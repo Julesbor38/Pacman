@@ -3,7 +3,7 @@
 import pygame
 
 from .base import Screen
-from ..font import draw_text, text_width
+from ..decor import draw_centered, draw_frame, draw_title
 from ..state import State
 from ...game.highscores import MAX_NAME_LENGTH, Highscores
 
@@ -103,31 +103,38 @@ class EndScreen(Screen):
         return ""
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the title, the final score and the name entry or a hint.
+        """Draw the frame, the title, the final score and the name entry.
 
-        The name is padded with dots up to MAX_NAME_LENGTH, so the
-        player sees the room left and the line does not move.
+        The name being typed is drawn bigger and in yellow, padded with
+        dots up to MAX_NAME_LENGTH, so the player sees the room left and
+        the line does not move. The keys to use are shown in grey at the
+        bottom, like on the other screens.
 
         Args:
             surface: The surface to draw on.
         """
         surface.fill((0, 0, 0))
-        lines = ["VICTORY!" if self.won else "GAME OVER"]
+        draw_frame(surface)
+        title = "VICTORY!" if self.won else "GAME OVER"
+        draw_title(surface, 60, title, (255, 220, 0), 7)
+
+        lines = []
         if self.won:
             lines.append("Congratulations!")
-        lines += ["", f"Score: {self.score}", ""]
+        lines += [f"Score: {self.score}", ""]
         if self.entering:
-            lines += [
-                "New highscore! Enter your name:",
-                self.name.ljust(MAX_NAME_LENGTH, "."),
-                "",
-                "Enter : save - Escape : skip",
-            ]
+            lines.append("New highscore! Enter your name:")
+            hint = "Enter : save - Escape : skip"
         else:
-            lines += ["Not in the top 10", "", "Press Enter to continue"]
+            lines.append("Not in the top 10")
+            hint = "Enter : continue"
 
         for index, line in enumerate(lines):
-            color = (255, 255, 0) if index == 0 else (255, 255, 255)
-            y = 80 + index * 36
-            x = (surface.get_width() - text_width(line, self.scale)) // 2
-            draw_text(surface, x, y, line, color, self.scale)
+            draw_centered(surface, 170 + index * 40, line,
+                          (255, 255, 255), self.scale)
+        if self.entering:
+            name_y = 170 + len(lines) * 40 + 10
+            draw_centered(surface, name_y,
+                          self.name.ljust(MAX_NAME_LENGTH, "."),
+                          (255, 220, 0), 4)
+        draw_centered(surface, 530, hint, (120, 120, 140), 2)

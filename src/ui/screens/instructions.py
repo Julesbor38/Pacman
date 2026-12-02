@@ -37,8 +37,6 @@ class InstructionsScreen(Screen):
             f"Super-pacgum: {config.points_per_super_pacgum} points",
             f"Ghost: {config.points_per_ghost} points",
             f"{len(config.levels)} levels - {config.level_max_time}s each",
-            "",
-            "Press Escape to go back",
         ]
 
     def handle_event(self, event: pygame.event.Event) -> State | None:
@@ -71,3 +69,4 @@ class InstructionsScreen(Screen):
         for index, line in enumerate(self.lines[1:], start=1):
             draw_centered(surface, 40 + index * 32, line,
                           (255, 255, 255), self.scale)
+        draw_centered(surface, 530, "Escape : back", (120, 120, 140), 2)
