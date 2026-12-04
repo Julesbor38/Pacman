@@ -2,6 +2,7 @@
 
 import sys
 import pygame
+from src.maze import MazeError
 from src.parsing import load_config
 from src.ui.app import App
 
@@ -29,6 +30,9 @@ def main() -> None:
         print("\nInterrupted, bye!", file=sys.stderr)
     except pygame.error as error:
         print(f"Graphics error: {error}", file=sys.stderr)
+        sys.exit(1)
+    except MazeError as error:
+        print(f"Maze error: {error}", file=sys.stderr)
         sys.exit(1)
     except Exception as error:
         print(f"Unexpected error: {error}", file=sys.stderr)

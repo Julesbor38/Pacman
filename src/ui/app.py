@@ -42,7 +42,7 @@ class App:
             State.HIGHSCORES: HighscoresScreen(self.highscores),
             State.GAME_OVER: EndScreen(self.highscores, won=False),
             State.VICTORY: EndScreen(self.highscores, won=True),
-                        State.PLAYING: GameScreen(config),
+            State.PLAYING: GameScreen(config),
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
