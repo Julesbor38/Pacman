@@ -79,7 +79,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 23 | Player movement and wall collisions | ajeloyan | To do | Medium | arrows or WASD; jbordelli's unpushed `game/player.py` is not used |
+| 23 | Player movement and wall collisions | ajeloyan | In progress | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player`; keyboard and moving still to do |
 | 24 | Smooth movement (interpolation between cells) | ajeloyan | To do | Hard | current version moves cell by cell |
 | 25 | Death, lost life, respawn | to confirm | To do | Medium | |
 
@@ -251,6 +251,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Decided: see the 2026-12-04 decisions (fixed window size, highscore file protection, seed from 1, player movement owner).
 - Tested: `make lint` passes. App run at 800 x 600 and 1200 x 800 with keyboard navigation through every screen. Highscore protection checked on the config itself, a `.py` file, broken JSON, a folder, a valid file, a missing file and `save()` without `load()`, and through the full game with a config naming itself as the highscore file: the config stays unchanged. `pac-man.py` run on 42 trapped configs (empty, binary, BOM, wrong types, out-of-range values, odd levels, odd highscore file names) and 5 trapped highscore files, and launched from another folder: no traceback, the game starts in every case.
 - Next step: player movement.
+
+### 2026-12-05 — Player logic, first part
+- Who: ajeloyan
+- Done: `game/player.py` without pygame: `Direction` (four moves as (dx, dy)), `can_move` (wall bit of the cell, plus a grid bounds check), `start_cell` (free cell closest to the middle, since the middle can be in the 42 pillar), `Player` (cell and direction).
+- Tested: `make lint` passes. On 108 mazes (sizes from 15 to 101, seeds 1, 42 and 777): the start cell is never in the pillar, walls block both ways, no move enters the pillar, every free cell can be reached from the start cell.
+- Next step: draw Pac-Man on its start cell, with no pac-gum under it.
 
 ## Open questions
 
