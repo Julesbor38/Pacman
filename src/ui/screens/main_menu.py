@@ -1,4 +1,5 @@
 """Main menu screen of the game."""
+from pathlib import Path
 import pygame
 from .base import Screen
 from ..state import State
@@ -8,7 +9,7 @@ from ..decor import (draw_centered, draw_dots, draw_frame, draw_title,
                      scale_image)
 
 TITLE = "PACMAN"
-SPRITE = "src/ui/assets/pacman-right/2.png"
+SPRITE = Path(__file__).parent.parent / "assets" / "pacman-right" / "2.png"
 
 YELLOW: Color = (255, 220, 0)
 GREY: Color = (120, 120, 140)

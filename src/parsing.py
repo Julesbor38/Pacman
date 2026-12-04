@@ -14,7 +14,7 @@ BOUNDS: dict[str, tuple[int, int]] = {
     "points_per_pacgum": (0, 10_000),
     "points_per_super_pacgum": (0, 10_000),
     "points_per_ghost": (0, 10_000),
-    "seed": (0, 2**31 - 1),
+    "seed": (1, 2**31 - 1),
     "level_max_time": (10, 600),
     "width": (15, 101),
     "height": (15, 101),
@@ -27,7 +27,7 @@ def default_levels() -> list[dict[str, int]]:
 
 @dataclass
 class Config:
-    highscore_filename: str = "highscores.json"
+    highscore_filename: str = "highscore.json"
     lives: int = 3
     pacgum: int = 42
     points_per_pacgum: int = 10
@@ -98,9 +98,8 @@ def load_config(path: str) -> Config:
         return config
     try:
         data = json.loads(strip_comments(file.read_text(encoding="utf-8")))
-    except json.JSONDecodeError as error:
-        _warn(f"Invalid JSON at line {error.lineno}:"
-              f" {error.msg}, using defaults")
+    except (ValueError, RecursionError) as error:
+        _warn(f"invalid JSON: {error}, using defaults")
         return config
     except (OSError, UnicodeDecodeError) as error:
         _warn(f"cannot read {path}: {error}, using defaults")

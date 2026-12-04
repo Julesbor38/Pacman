@@ -13,6 +13,7 @@ from typing import TypeGuard
 
 MAX_SCORES = 10
 MAX_NAME_LENGTH = 10
+MAX_SCORE = 9_999_999
 
 
 def _warn(message: str) -> None:
@@ -60,7 +61,8 @@ class Score:
     def is_valid_score(score: object) -> TypeGuard[int]:
         """Check that a value can be used as a score.
 
-        A valid score is an int (not a bool) greater than or equal to 0.
+        A valid score is an int (not a bool) from 0 to MAX_SCORE, so it
+        always fits in the score column of the highscore screen.
 
         Args:
             score: The value to check, for example read from the JSON file.
@@ -68,7 +70,7 @@ class Score:
         Returns:
             True if the score is valid, otherwise False.
         """
-        return type(score) is int and score >= 0
+        return type(score) is int and 0 <= score <= MAX_SCORE
 
     def __str__(self) -> str:
         """Return a string representation of the score."""
@@ -125,7 +127,7 @@ class Highscores:
         except FileNotFoundError:
             self.can_save = True
             return
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        except (OSError, ValueError, RecursionError) as error:
             _warn(f"cannot read {self.path}: {error}, starting empty, "
                   f"the file will not be overwritten")
             self.can_save = False
@@ -214,5 +216,5 @@ class Highscores:
         try:
             with self.path.open("w", encoding="utf-8") as file:
                 json.dump(data, file, indent=4)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             _warn(f"cannot save {self.path}: {error}")
