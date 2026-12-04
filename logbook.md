@@ -14,8 +14,8 @@ Task split, agreed at the start after both of us shared our understanding of the
 
 ## Status at a glance (2026-12-04)
 
-- **On GitHub (`origin/main`, `bdb3189`)**: main menu, instructions screen, highscores screen, end screens with name entry, highscore file handling, the application loop with `update(dt)`.
-- **Done locally, not pushed yet**: maze on the game screen, pac-gums placed by percentage, single level size for all 10 levels, board helpers, player movement, Pac-Man sprites, `Start Game` wiring.
+- **On GitHub (`origin/main`)**: main menu, instructions screen, highscores screen, end screens with name entry, highscore file handling, the application loop with `update(dt)`, `Start Game` opening the game screen, maze and pac-gums on the game screen (maze fitted to the window), single level size for all 10 levels, maze generator errors handled.
+- **Done locally by jbordelli, not pushed yet**: board helpers (`game/board.py`), player movement, Pac-Man sprites.
 - **Still missing**: win and lose flow, score and HUD, ghosts on screen, pause, cheat mode, level progression, tests.
 
 ## Roadmap
@@ -50,13 +50,13 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 10 | Launcher `pac-man.py` and `src/` structure | to confirm | Done | Easy | |
 | 11 | Application window | ajeloyan | Done | Easy | |
 | 12 | Bitmap font and pixel drawing | jbordelli | Done | Medium | no `pygame.font` |
-| 13 | Check that every pygame call is MLX-equivalent | both | In progress | Medium | `scale_image` still uses `transform.scale` (#48) |
+| 13 | Check that every pygame call is MLX-equivalent | both | In progress | Medium | no `pygame.font`, `pygame.time` or `pygame.transform` in `src/` on 2026-12-04 |
 
 ### Phase 3 — Menu
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 14 | Main menu: Start Game, View Highscores, Instructions, Exit | ajeloyan | Done | Medium | Start Game wired locally, not pushed |
+| 14 | Main menu: Start Game, View Highscores, Instructions, Exit | ajeloyan | Done | Medium | Start Game opens the game screen |
 | 15 | Instructions screen | ajeloyan | Done | Easy | |
 | 16 | Highscores screen | ajeloyan | Done | Easy | |
 
@@ -64,12 +64,14 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 17 | Generate and display the maze | jbordelli | Done (not pushed) | Medium | `game/board.py`, `ui/screens/game.py` |
+| 17 | Generate and display the maze | jbordelli | Done | Medium | `maze.py` and `ui/screens/game.py` on GitHub; `game/board.py` version not pushed |
 | 18 | Show the level number over the maze | jbordelli | Done (not pushed) | Easy | label is hard-coded to "LEVEL 1" |
-| 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done (not pushed) | Medium | `game/pellets.py`, seeded, `pacgum` in config |
+| 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done | Medium | `game/pellets.py`, seeded, `pacgum` in config |
 | 20 | Win the level when all pac-gums are eaten | to confirm | To do | Easy | `Pellets.is_empty()` exists, not used yet |
 | 21 | HUD: score, lives, time left | to confirm | To do | Easy | uses the bitmap font |
 | 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
+| 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
+| 53 | Handle maze generator failure | ajeloyan | Done | Easy | `MazeError` in `maze.py`, clear message in `pac-man.py`, no traceback |
 
 ### Phase 5 — Player
 
@@ -103,7 +105,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 33 | Next level keeps score and lives, with a new seed each level | to confirm | To do | Medium | first level uses seed 42 |
 | 34 | Game over and win screens | ajeloyan | In progress | Medium | screens done; the game must call `start(score)` |
 | 35 | Pause menu: resume or back to menu | to confirm | To do | Easy | key to decide: P or Escape |
-| 36 | At least 10 levels, all the same size | both | In progress | Easy | one entry in config, repeated 10 times (not pushed) |
+| 36 | At least 10 levels, all the same size | both | In progress | Easy | one entry in config, repeated 10 times; only level 1 is played for now |
 | 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
 
 ### Phase 9 — Quality
@@ -111,7 +113,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 38 | pytest tests on the game logic | both | To do | Medium | |
-| 39 | flake8 and mypy pass | both | In progress | Easy | passed on 2026-12-01, recheck after recent edits |
+| 39 | flake8 and mypy pass | both | In progress | Easy | passes on 2026-12-04 after the fixes; run `make lint` before each push |
 | 40 | Makefile: install, run, debug, clean, lint | to confirm | To check | Easy | |
 | 41 | Complete `.gitignore` | to confirm | In progress | Easy | `dist/`, `build/`, `*.egg-info/` still missing |
 
@@ -128,12 +130,13 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 46 | Remove the empty stray file `e1.txt` | both | To do | Easy | |
+| 46 | Remove the empty stray file `e1.txt` | jbordelli | Done | Easy | output of a Ctrl+C test from the 2026-12-01 session, committed by mistake |
 | 47 | Merge `canvas.py` and `font.py` into `ui/draw.py` | both | To do | Easy | update imports in `decor.py`, `main_menu.py` |
-| 48 | Replace `transform.scale` in `scale_image` with an MLX-equivalent | ajeloyan | To do | Medium | used for the menu cursor |
+| 48 | No `transform.scale` for sprites | ajeloyan | Done | Medium | `scale_image` in `decor.py` copies pixel by pixel (`get_at`/`set_at`); to reuse for the game sprites |
 | 49 | One set of colour constants in `decor.py` | both | To do | Easy | yellow, white and grey are repeated in four screens |
 | 50 | Merge `maze.py` into `game/board.py` | jbordelli | Done (not pushed) | Easy | |
 | 51 | Use `DOT_COLOR` from `decor.py` for pac-gums | jbordelli | To do | Easy | |
+| 54 | Remove `src/game/game.py`, a copy of the game screen inside `game/` | ajeloyan | Done | Easy | imported pygame and failed with `ImportError` when imported |
 
 ## Decisions
 
@@ -149,6 +152,10 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | (to fill in) | Maze wrapper and start cell in `game/board.py` | both describe the board |
 | (to fill in) | Screens go through the existing `App` and `Screen.update(dt)` loop | one loop for the whole app |
 | (to fill in) | Pac-Man frames read from `pacman-<direction>/` (1, 2, 3) | assets provided by the team |
+| 2026-12-02 | Shared screen style: frame, title with shadow, grey key hint at the bottom (`ui/decor.py`) | one look for all screens; the static part is drawn once on a surface, then copied each frame |
+| 2026-12-04 | Same maze size for every level; difficulty grows with Pac-Man and ghost speed | the subject asks for at least 10 levels (first one seed 42, then random) but not for growing sizes |
+| 2026-12-04 | Maze cell size computed from the window size, no maximum, maze centered | the configuration can be changed during the defense: any level size from 15 to 101 must still fit |
+| 2026-12-04 | Check the generator output and raise `MazeError` on failure | the subject asks to handle generator failure; the package is reinstalled during the review |
 | Open | Pause key: P or Escape | the instructions say Escape, but Escape returns to the menu in the game screen |
 
 ## Blocked and solved
@@ -167,6 +174,8 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 - `git push` refused: password authentication is no longer supported by GitHub. Fixed with an SSH key.
 - `git push` refused as non-fast-forward: the remote had two newer commits. Fixed with `git pull --rebase`, after committing local changes first.
 - Conflict risk on `src/ui/app.py`: both sides changed the clock. Resolved by keeping `time.monotonic` and the `GameScreen` entry.
+- `make lint` failed after the 2026-12-02 and 2026-12-04 pushes (missing final newlines, long lines, bad indentation in `app.py`, mypy `no-any-return` in `maze.py`). Fixed on 2026-12-04.
+- The maze was capped at 24 px per cell and stuck to the top-left corner, using about 510 x 370 px of the 800 x 600 window. Replaced by `maze_layout`: 36 px cells, centered.
 
 ## Session log
 
@@ -211,13 +220,27 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: one level entry in `config.json`, used for all 10 levels in `parsing.py`.
 - Tested: (to confirm)
 
+### 2026-12-02 — Screen design
+- Who: ajeloyan
+- Done: `ui/decor.py` with `draw_centered`, `draw_title` (title with a dark shadow), `draw_frame` (thick frame and thin inner line), `draw_dots` and `scale_image` (enlarge a sprite pixel by pixel, no `pygame.transform`). Main menu redrawn: big title, row of dots, smaller grey options, selected option in yellow with the player sprite as a cursor, key hint at the bottom. Instructions, highscores and end screens use the same frame, title and hint. On the end screen, the name being typed is bigger and yellow.
+- Decided: the frame, title and hint of the menu are drawn once on a background surface, then copied each frame; only the options and cursor are redrawn.
+- Blocked / solution: the bottom hint overlapped the last line of the instructions screen, because the old "Press Escape" line was still in the list. Removed from the list.
+- Tested: `make lint`; every screen rendered to an image and checked (full and empty highscore table, victory, game over, score not in the top 10). Menu frame drawn in about 2 ms.
+
+### 2026-12-04 — Fixes after the merge, maze fitted to the window
+- Who: ajeloyan
+- Done: fixed the lint errors left on GitHub; removed `src/game/game.py`; `make_maze` now checks the generator output and raises `MazeError`, caught in `pac-man.py`; new `ui/layout.py` with `maze_layout` (largest whole cell size that fits, maze centered below the HUD); the game screen uses it instead of `fit_cell_size` and `MAX_CELL_SIZE`.
+- Decided: see the 2026-12-04 decisions (same size for every level, speed changes instead; no maximum cell size).
+- Tested: `make lint` passes. Generator failure simulated (exception and wrong grid): clear "Maze error" message, exit code 1, no traceback. Generator checked from 15 x 15 to 101 x 101. `maze_layout` checked for 21 x 15, 15 x 15, 31 x 25, 101 x 101, 101 x 15 and a 1280 x 960 window. Game screen rendered: 36 px cells, maze centered, last east and south walls drawn, pac-gums centered in their cells.
+- Next step: pass the real window size to the game screen; player movement, once the owner and the unpushed `game/player.py` are sorted out.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.
 - **"Pacgums in most corridors"**: with a percentage, not every corridor has a pac-gum. Confirm that this is acceptable.
 - **Pause key**: P or Escape. Escape currently returns to the menu from the game screen.
 - **Player movement owner**: ajeloyan (roadmap) or jbordelli (written). Avoid two versions of the player.
-- **`transform.scale`**: replace it with an MLX-equivalent, or use sprites already at the right size.
+- **`transform.scale`**: not used; `scale_image` in `decor.py` enlarges sprites pixel by pixel. To reuse for the player and ghost sprites.
 - **Timer at zero**: lose a life and restart the level, or another rule.
 
 ## Notes
