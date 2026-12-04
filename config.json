@@ -12,15 +12,5 @@
 	"seed": 42,
 	"level_max_time": 90,
 	"levels": [
-		{"width": 21, "height": 15},
-        {"width": 21, "height": 15},
-        {"width": 23, "height": 17},
-        {"width": 23, "height": 17},
-        {"width": 25, "height": 19},
-        {"width": 25, "height": 19},
-        {"width": 27, "height": 21},
-        {"width": 27, "height": 21},
-        {"width": 29, "height": 23},
-        {"width": 31, "height": 25}
-    ]
+		{"width": 21, "height": 15}]
 }

@@ -76,6 +76,8 @@ def _read_levels(raw: Any) -> list[dict[str, int]]:
                               DEFAULT_LEVEL[key])
             for key in ("width", "height")
         })
+    if len(levels) == 1:
+        return [dict(levels[0]) for _ in range(MIN_LEVELS)]
     if len(levels) < MIN_LEVELS:
         _warn(f"{len(levels)} levels found, padding with default levels")
         levels += [dict(DEFAULT_LEVEL) for
