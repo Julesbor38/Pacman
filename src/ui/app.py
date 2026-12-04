@@ -14,6 +14,8 @@ from .screens.game import GameScreen
 
 FPS = 60
 FRAME_TIME = 1 / FPS
+WINDOW_WIDTH = 800
+WINDOW_HEIGHT = 600
 
 
 class App:
@@ -24,9 +26,14 @@ class App:
     """
 
     def __init__(self, config: Config,
-                 width: int = 800,
-                 height: int = 600) -> None:
+                 width: int = WINDOW_WIDTH,
+                 height: int = WINDOW_HEIGHT) -> None:
         """Initialize Pygame, create the screens and open the window.
+
+        The window size is set only here: the same width and height open
+        the window and are passed to the game screen, so the maze is
+        always fitted to the real window. The window cannot be resized
+        while the game runs, as with the MLX.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -42,7 +49,7 @@ class App:
             State.HIGHSCORES: HighscoresScreen(self.highscores),
             State.GAME_OVER: EndScreen(self.highscores, won=False),
             State.VICTORY: EndScreen(self.highscores, won=True),
-            State.PLAYING: GameScreen(config),
+            State.PLAYING: GameScreen(config, width, height),
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))

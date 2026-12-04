@@ -18,8 +18,7 @@ from ..layout import maze_layout
 from ..state import State
 from .base import Screen
 
-WINDOW_WIDTH = 800
-WINDOW_HEIGHT = 600
+
 MARGIN = 4
 HUD_HEIGHT = 40
 TEXT_SCALE = 3
@@ -31,7 +30,11 @@ SUPER_PACGUM_COLOR: Color = (255, 255, 255)
 
 
 def draw_cell(
-    surface: pygame.Surface, value: int, left: int, top: int, cell: int
+    surface: pygame.Surface,
+    value: int,
+    left: int,
+    top: int,
+    cell: int
 ) -> None:
     """Draw the walls (or the 42 pillar) of one cell.
 
@@ -65,7 +68,7 @@ def draw_cell(
 class GameScreen(Screen):
     """Shows the first level: the maze, its pac-gums and its number."""
 
-    def __init__(self, config: Config) -> None:
+    def __init__(self, config: Config, width: int, height: int) -> None:
         """Generate the first level and fit it in the window.
 
         The cell size and the maze position come from maze_layout, so
@@ -74,6 +77,8 @@ class GameScreen(Screen):
 
         Args:
             config: Game configuration loaded from the JSON file.
+            width: Width of the window, in pixels.
+            height: Height of the window, in pixels.
 
         Raises:
             MazeError: If the maze generator fails.
@@ -81,7 +86,7 @@ class GameScreen(Screen):
         level = config.levels[0]
         self.maze = make_maze(level["width"], level["height"], config.seed)
         self.layout = maze_layout(len(self.maze[0]), len(self.maze),
-                                  WINDOW_WIDTH, WINDOW_HEIGHT,
+                                  width, height,
                                   HUD_HEIGHT, MARGIN)
         self.cell = self.layout.cell
         self.maze_surface = self.build_maze_surface()

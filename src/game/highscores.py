@@ -78,19 +78,31 @@ class Score:
 class Highscores:
     """Top scores table, kept in memory and saved to a JSON file.
 
+    The file is never overwritten unless load() found it missing or
+    found a JSON list in it. This protects any other file given as
+    highscore_filename, such as the configuration file itself or a
+    source file, from being replaced by the scores.
+
     Attributes:
         path: Path of the JSON file holding the highscores.
         scores: Valid scores, at most MAX_SCORES of them.
+        can_save: True only once load() has checked that the file is
+            missing or is a highscore file; save() writes nothing
+            otherwise.
     """
 
     def __init__(self, filename: str) -> None:
         """Create an empty table linked to a file, without reading it.
+
+        Saving is not allowed yet (can_save is False): call load() first,
+        so the file is checked before anything is written to it.
 
         Args:
             filename: Name of the JSON file, from the configuration.
         """
         self.path = Path(filename)
         self.scores: list[Score] = []
+        self.can_save: bool = False
 
     def load(self) -> None:
         """Read the scores from the file, keeping only the valid entries.
@@ -100,6 +112,10 @@ class Highscores:
         list gives a warning and an empty table. Each invalid entry is
         skipped with a warning, and the other entries are kept. This
         method never raises.
+
+        Also sets can_save: True for a missing file or a JSON list (a
+        highscore file), False otherwise, so save() will not overwrite
+        a file that is something else.
         """
         self.scores = []
 
@@ -107,13 +123,18 @@ class Highscores:
             with self.path.open(encoding="utf-8") as file:
                 data = json.load(file)
         except FileNotFoundError:
+            self.can_save = True
             return
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-            _warn(f"cannot read {self.path}: {error}, starting empty")
+            _warn(f"cannot read {self.path}: {error}, starting empty, "
+                  f"the file will not be overwritten")
+            self.can_save = False
             return
         if not isinstance(data, list):
             _warn(f"{self.path} is not a list, starting empty")
+            self.can_save = False
             return
+        self.can_save = True
         for entry in data:
             if not isinstance(entry, dict):
                 _warn(f"invalid entry ignored: {entry}")
@@ -179,10 +200,16 @@ class Highscores:
         """Write the scores to the file, creating it if necessary.
 
         The file holds a JSON list of {"name": ..., "score": ...}
-        objects, the format read by load(). If the file cannot be
-        written, a warning is printed and the game goes on: this method
-        never raises.
+        objects, the format read by load(). Nothing is written when
+        can_save is False (load() not called, or the file is not a
+        highscore file): a warning is printed instead. If the file
+        cannot be written, a warning is printed too. In every case the
+        game goes on: this method never raises.
         """
+        if not self.can_save:
+            _warn(f"{self.path} is not a highscore file, scores not saved "
+                  f"to avoid overwriting it")
+            return
         data = [{"name": s.name, "score": s.score} for s in self.scores]
         try:
             with self.path.open("w", encoding="utf-8") as file:
