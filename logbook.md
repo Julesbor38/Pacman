@@ -79,7 +79,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 23 | Player movement and wall collisions | ajeloyan | In progress | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player`; keyboard and moving still to do |
+| 23 | Player movement and wall collisions | ajeloyan | In progress | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player`; Pac-Man drawn on the game screen; keyboard and moving still to do |
 | 24 | Smooth movement (interpolation between cells) | ajeloyan | To do | Hard | current version moves cell by cell |
 | 25 | Death, lost life, respawn | to confirm | To do | Medium | |
 
@@ -263,6 +263,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: renamed `pacman-left/2 .png` and `3 .png` (a space before the dot would have made loading fail); added `resize_image` in `ui/decor.py`, which resizes an image to any square size pixel by pixel, smaller or bigger, so the 16 x 16 sprites fit cells from 5 px (101 x 101 maze) to 36 px and more.
 - Tested: `make lint` passes. Sizes 1, 5, 8, 16, 32, 36 and 48: right size, transparency kept; size 16 gives the same image; size 48 gives the same result as `scale_image` with factor 3.
 - Next step: show Pac-Man on the game screen.
+
+### 2026-12-05 — Pac-Man on the game screen
+- Who: ajeloyan
+- Done: the game screen creates the `Player` on `start_cell`, passes that cell to `create_pellets` so no pac-gum is under Pac-Man, loads `pacman-right/2.png` once resized to the cell size, and draws it on its cell.
+- Tested: `make lint` passes; `make run` shows Pac-Man in the middle. Rendered with 21 x 15 (36 px cells), 15 x 15 (36 px) and 101 x 101 (5 px): Pac-Man fits his cell, no pac-gum under him.
+- Next step: keyboard and cell-by-cell movement.
 
 ## Open questions
 

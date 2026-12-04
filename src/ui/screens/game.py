@@ -1,8 +1,11 @@
-"""Game screen: draws the first level with its pac-gums."""
+"""Game screen: draws the first level with its pac-gums and Pac-Man."""
+
+from pathlib import Path
 
 import pygame
 
 from ...game.pellets import Pellets, create_pellets
+from ...game.player import Player, start_cell
 from ...maze import (
     PILLAR_42,
     WALL_EAST,
@@ -13,6 +16,7 @@ from ...maze import (
 )
 from ...parsing import Config
 from ..canvas import Color, draw_circle, draw_line, put_pixel
+from ..decor import resize_image
 from ..font import draw_text
 from ..layout import maze_layout
 from ..state import State
@@ -27,6 +31,7 @@ PILLAR_COLOR: Color = (60, 60, 60)
 TEXT_COLOR: Color = (255, 255, 255)
 PACGUM_COLOR: Color = (255, 184, 151)
 SUPER_PACGUM_COLOR: Color = (255, 255, 255)
+ASSETS = Path(__file__).parent.parent / "assets"
 
 
 def draw_cell(
@@ -66,7 +71,7 @@ def draw_cell(
 
 
 class GameScreen(Screen):
-    """Shows the first level: the maze, its pac-gums and its number."""
+    """Shows the first level: maze, pac-gums, Pac-Man and level number."""
 
     def __init__(self, config: Config, width: int, height: int) -> None:
         """Generate the first level and fit it in the window.
@@ -74,6 +79,10 @@ class GameScreen(Screen):
         The cell size and the maze position come from maze_layout, so
         the maze is as big as the window allows and centered below the
         HUD, whatever the level size in the configuration.
+
+        Pac-Man starts on the free cell closest to the middle, with no
+        pac-gum under him. His sprite is resized to one cell here, once,
+        because resize_image is slow.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -90,9 +99,12 @@ class GameScreen(Screen):
                                   HUD_HEIGHT, MARGIN)
         self.cell = self.layout.cell
         self.maze_surface = self.build_maze_surface()
+        self.player = Player(start_cell(self.maze))
         self.pellets: Pellets = create_pellets(
-            self.maze, config.pacgum, config.seed
+            self.maze, config.pacgum, config.seed, self.player.cell
         )
+        image = pygame.image.load(ASSETS / "pacman-right" / "2.png")
+        self.pacman_sprite = resize_image(image, self.cell)
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
@@ -146,7 +158,7 @@ class GameScreen(Screen):
         return None
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the maze, the pac-gums and the level label.
+        """Draw the maze, the pac-gums, Pac-Man and the level label.
 
         Args:
             surface: The surface to draw on.
@@ -162,3 +174,7 @@ class GameScreen(Screen):
             cx, cy = self.cell_center(x, y)
             draw_circle(surface, cx, cy, super_radius, SUPER_PACGUM_COLOR)
         draw_text(surface, MARGIN + 4, 10, "LEVEL 1", TEXT_COLOR, TEXT_SCALE)
+        x, y = self.player.cell
+        left = self.layout.left + x * self.cell
+        top = self.layout.top + y * self.cell
+        surface.blit(self.pacman_sprite, (left, top))
