@@ -135,7 +135,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 |---|--------|-------|--------|------------|------|
 | 46 | Remove the empty stray file `e1.txt` | jbordelli | Done | Easy | output of a Ctrl+C test from the 2026-12-01 session, committed by mistake |
 | 47 | Merge `canvas.py` and `font.py` into `ui/draw.py` | both | To do | Easy | update imports in `decor.py`, `main_menu.py` |
-| 48 | No `transform.scale` for sprites | ajeloyan | Done | Medium | `scale_image` in `decor.py` copies pixel by pixel (`get_at`/`set_at`); to reuse for the game sprites |
+| 48 | No `transform.scale` for sprites | ajeloyan | Done | Medium | `scale_image` and `resize_image` in `decor.py` copy pixel by pixel (`get_at`/`set_at`); `resize_image` fits game sprites to the cell size |
 | 49 | One set of colour constants in `decor.py` | both | To do | Easy | yellow, white and grey are repeated in four screens |
 | 50 | Merge `maze.py` into `game/board.py` | jbordelli | Done (not pushed) | Easy | |
 | 51 | Use `DOT_COLOR` from `decor.py` for pac-gums | jbordelli | To do | Easy | |
@@ -257,6 +257,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: `game/player.py` without pygame: `Direction` (four moves as (dx, dy)), `can_move` (wall bit of the cell, plus a grid bounds check), `start_cell` (free cell closest to the middle, since the middle can be in the 42 pillar), `Player` (cell and direction).
 - Tested: `make lint` passes. On 108 mazes (sizes from 15 to 101, seeds 1, 42 and 777): the start cell is never in the pillar, walls block both ways, no move enters the pillar, every free cell can be reached from the start cell.
 - Next step: draw Pac-Man on its start cell, with no pac-gum under it.
+
+### 2026-12-05 — Sprites ready for the maze
+- Who: ajeloyan
+- Done: renamed `pacman-left/2 .png` and `3 .png` (a space before the dot would have made loading fail); added `resize_image` in `ui/decor.py`, which resizes an image to any square size pixel by pixel, smaller or bigger, so the 16 x 16 sprites fit cells from 5 px (101 x 101 maze) to 36 px and more.
+- Tested: `make lint` passes. Sizes 1, 5, 8, 16, 32, 36 and 48: right size, transparency kept; size 16 gives the same image; size 48 gives the same result as `scale_image` with factor 3.
+- Next step: show Pac-Man on the game screen.
 
 ## Open questions
 

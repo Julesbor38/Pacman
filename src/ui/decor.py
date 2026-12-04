@@ -118,3 +118,29 @@ def scale_image(image: pygame.Surface, factor: int) -> pygame.Surface:
                 for dx in range(factor):
                     result.set_at((x * factor + dx, y * factor + dy), color)
     return result
+
+
+def resize_image(image: pygame.Surface, size: int) -> pygame.Surface:
+    """Return a copy of an image resized to size x size, pixel by pixel.
+
+    Each pixel of the result takes the colour of the matching pixel of
+    the image (nearest neighbour), so it can enlarge or shrink, and pixel
+    art stays sharp. Transparency is kept. Unlike scale_image, the size
+    does not have to be a multiple of the image size: it is used to fit
+    sprites in maze cells of any size. Like scale_image, it replaces
+    pygame.transform and is slow: call it once when loading.
+
+    Args:
+        image: The image to resize.
+        size: Width and height of the result, in pixels (at least 1).
+
+    Returns:
+        A new transparent surface of size (size, size).
+    """
+    width, height = image.get_size()
+    result = pygame.Surface((size, size), pygame.SRCALPHA)
+    for y in range(size):
+        for x in range(size):
+            color = image.get_at((x * width // size, y * height // size))
+            result.set_at((x, y), color)
+    return result
