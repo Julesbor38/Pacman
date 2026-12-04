@@ -14,8 +14,9 @@ Task split, agreed at the start after both of us shared our understanding of the
 
 ## Status at a glance (2026-12-04)
 
-- **On GitHub (`origin/main`)**: main menu, instructions screen, highscores screen, end screens with name entry, highscore file handling, the application loop with `update(dt)`, `Start Game` opening the game screen, maze and pac-gums on the game screen (maze fitted to the window), single level size for all 10 levels, maze generator errors handled.
-- **Done locally by jbordelli, not pushed yet**: board helpers (`game/board.py`), player movement, Pac-Man sprites.
+- **On GitHub (`origin/main`)**: main menu, instructions screen, highscores screen, end screens with name entry, highscore file handling, the application loop with `update(dt)`, `Start Game` opening the game screen, maze and pac-gums on the game screen (maze fitted to the window, window size set in one place), single level size for all 10 levels, maze generator errors handled, config and highscore files robust to invalid content, highscore file never overwrites another file.
+- **Done locally by jbordelli, not pushed yet**: board helpers (`game/board.py`), Pac-Man sprites.
+- **Next**: player movement (ajeloyan).
 - **Still missing**: win and lose flow, score and HUD, ghosts on screen, pause, cheat mode, level progression, tests.
 
 ## Roadmap
@@ -72,13 +73,14 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
 | 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
 | 53 | Handle maze generator failure | ajeloyan | Done | Easy | `MazeError` in `maze.py`, clear message in `pac-man.py`, no traceback |
+| 55 | Window size defined once, passed to the game screen | ajeloyan | Done | Easy | `WINDOW_WIDTH`, `WINDOW_HEIGHT` in `ui/app.py`; the menus do not scale with the window yet |
 
 ### Phase 5 — Player
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 23 | Player movement and wall collisions | to confirm | Done (not pushed) | Medium | `game/player.py`, arrows or WASD |
-| 24 | Smooth movement (interpolation between cells) | to confirm | To do | Hard | current version moves cell by cell |
+| 23 | Player movement and wall collisions | ajeloyan | To do | Medium | arrows or WASD; jbordelli's unpushed `game/player.py` is not used |
+| 24 | Smooth movement (interpolation between cells) | ajeloyan | To do | Hard | current version moves cell by cell |
 | 25 | Death, lost life, respawn | to confirm | To do | Medium | |
 
 ### Phase 6 — Ghosts
@@ -95,7 +97,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 30 | Score: pac-gum, super pac-gum, ghost | to confirm | To do | Easy | |
-| 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py` |
+| 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py`; a file that is not a highscore file is never overwritten; scores capped at 9 999 999 |
 | 32 | Name entry: 10 characters max, alphanumeric and spaces | ajeloyan | Done | Medium | `ui/screens/end_screen.py` |
 
 ### Phase 8 — Game flow
@@ -114,6 +116,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 |---|--------|-------|--------|------------|------|
 | 38 | pytest tests on the game logic | both | To do | Medium | |
 | 39 | flake8 and mypy pass | both | In progress | Easy | passes on 2026-12-04 after the fixes; run `make lint` before each push |
+| 56 | Edge case audit of the config and highscore files | ajeloyan | Done | Medium | see the 2026-12-04 session; to reuse for the acceptance test plan (#43) |
 | 40 | Makefile: install, run, debug, clean, lint | to confirm | To check | Easy | |
 | 41 | Complete `.gitignore` | to confirm | In progress | Easy | `dist/`, `build/`, `*.egg-info/` still missing |
 
@@ -156,6 +159,10 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 2026-12-04 | Same maze size for every level; difficulty grows with Pac-Man and ghost speed | the subject asks for at least 10 levels (first one seed 42, then random) but not for growing sizes |
 | 2026-12-04 | Maze cell size computed from the window size, no maximum, maze centered | the configuration can be changed during the defense: any level size from 15 to 101 must still fit |
 | 2026-12-04 | Check the generator output and raise `MazeError` on failure | the subject asks to handle generator failure; the package is reinstalled during the review |
+| 2026-12-04 | The highscore file is written only if it is missing or holds a JSON list | a `highscore_filename` pointing to the config or a source file must not destroy it |
+| 2026-12-04 | Fixed window size (800 x 600), not in the configuration | the maze adapts to the level size; to state in the README |
+| 2026-12-04 | Seed starts at 1 | the generator treats 0 as "random", so the first level would change at each launch |
+| 2026-12-04 | ajeloyan writes the player movement | avoid two versions of the player |
 | Open | Pause key: P or Escape | the instructions say Escape, but Escape returns to the menu in the game screen |
 
 ## Blocked and solved
@@ -176,6 +183,10 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 - Conflict risk on `src/ui/app.py`: both sides changed the clock. Resolved by keeping `time.monotonic` and the `GameScreen` entry.
 - `make lint` failed after the 2026-12-02 and 2026-12-04 pushes (missing final newlines, long lines, bad indentation in `app.py`, mypy `no-any-return` in `maze.py`). Fixed on 2026-12-04.
 - The maze was capped at 24 px per cell and stuck to the top-left corner, using about 510 x 370 px of the 800 x 600 window. Replaced by `maze_layout`: 36 px cells, centered.
+- The game screen had its own window size, unrelated to the real window: changing it misplaced the maze. The size is now set in `App` and passed to `GameScreen`.
+- Setting `highscore_filename` to the config file's own name overwrote the config with the scores. Fixed with `can_save` in `Highscores`.
+- Tracebacks on a config with very deep JSON nesting or a 5000-digit number, and the game failing to start with the same content in the highscore file or a null byte in its name. Fixed by catching `ValueError` and `RecursionError`.
+- The game failed to start when launched from another folder: the menu sprite path was relative to the current folder. Now built from `__file__`.
 
 ## Session log
 
@@ -234,12 +245,18 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes. Generator failure simulated (exception and wrong grid): clear "Maze error" message, exit code 1, no traceback. Generator checked from 15 x 15 to 101 x 101. `maze_layout` checked for 21 x 15, 15 x 15, 31 x 25, 101 x 101, 101 x 15 and a 1280 x 960 window. Game screen rendered: 36 px cells, maze centered, last east and south walls drawn, pac-gums centered in their cells.
 - Next step: pass the real window size to the game screen; player movement, once the owner and the unpushed `game/player.py` are sorted out.
 
+### 2026-12-04 — Window size, highscore file protection, edge case audit
+- Who: ajeloyan
+- Done: window size defined once in `App` and passed to the game screen; the highscore file is only written when it is missing or holds a JSON list (`can_save`); fixes from the audit: `ValueError` and `RecursionError` caught when reading the config and the highscores, sprite path built from `__file__`, scores capped at 9 999 999, seed minimum set to 1, default highscore file name aligned with the config and `.gitignore` (`highscore.json`).
+- Decided: see the 2026-12-04 decisions (fixed window size, highscore file protection, seed from 1, player movement owner).
+- Tested: `make lint` passes. App run at 800 x 600 and 1200 x 800 with keyboard navigation through every screen. Highscore protection checked on the config itself, a `.py` file, broken JSON, a folder, a valid file, a missing file and `save()` without `load()`, and through the full game with a config naming itself as the highscore file: the config stays unchanged. `pac-man.py` run on 42 trapped configs (empty, binary, BOM, wrong types, out-of-range values, odd levels, odd highscore file names) and 5 trapped highscore files, and launched from another folder: no traceback, the game starts in every case.
+- Next step: player movement.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.
 - **"Pacgums in most corridors"**: with a percentage, not every corridor has a pac-gum. Confirm that this is acceptable.
 - **Pause key**: P or Escape. Escape currently returns to the menu from the game screen.
-- **Player movement owner**: ajeloyan (roadmap) or jbordelli (written). Avoid two versions of the player.
 - **`transform.scale`**: not used; `scale_image` in `decor.py` enlarges sprites pixel by pixel. To reuse for the player and ghost sprites.
 - **Timer at zero**: lose a life and restart the level, or another rule.
 
@@ -250,7 +267,7 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 ## To do
 
 See the roadmap above. Priorities for the next session:
-1. Push the local work (maze, pac-gums, player, board, config) after checking it runs with `make run`.
+1. Player movement and wall collisions (#23).
 2. Wire the win and lose flow (#20, #34) so that the end screens are reached.
 3. Score and HUD (#21, #30).
 4. Ghosts on the screen (#27, #28).
