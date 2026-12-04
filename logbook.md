@@ -270,6 +270,13 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes; `make run` shows Pac-Man in the middle. Rendered with 21 x 15 (36 px cells), 15 x 15 (36 px) and 101 x 101 (5 px): Pac-Man fits his cell, no pac-gum under him.
 - Next step: keyboard and cell-by-cell movement.
 
+### 2026-12-05 — Player movement logic
+- Who: ajeloyan
+- Done: `Player` gets `wanted` (last direction asked, kept until it can be taken), `progress` and `speed` (cells per second, 6 by default, `PLAYER_SPEED`); `update(dt, maze)` adds up the time and calls `step` for each whole cell; `step` turns to `wanted` when open, goes on straight otherwise, and stops in front of a wall.
+- Decided: speed is stored in each player, so the level and the cheat mode can change it; Pac-Man and ghost speeds will grow with the level (to settle when level progression is done).
+- Tested: `make lint` passes. 5000 frames of random keys on 21 x 15, 15 x 15 and 101 x 101: never through a wall or into the pillar. Stops at walls; a turn asked before a crossing is done at the crossing; half-turn on the next step; a key toward a wall while still does nothing; 6 cells per second (the 6th step can land one frame late because of float rounding, without drift).
+- Next step: keyboard (arrows and WASD) and `update` on the game screen.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.

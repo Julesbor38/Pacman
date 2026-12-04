@@ -27,6 +27,8 @@ WALL_OF = {
     Direction.RIGHT: WALL_EAST,
 }
 
+PLAYER_SPEED = 6.0
+
 
 def can_move(maze: list[list[int]], cell: Cell, direction: Direction) -> bool:
     """Check if the player can leave a cell in a direction.
@@ -77,13 +79,61 @@ def start_cell(maze: list[list[int]]) -> Cell:
 
 @dataclass
 class Player:
-    """Pac-Man's position and current direction in the maze.
+    """Pac-Man's position, direction and speed in the maze.
+
+    The player moves one whole cell at a time. The time spent is added
+    up in progress, and each full cell of progress is one step.
 
     Attributes:
         cell: The (x, y) cell the player is on.
         direction: The direction the player moves in, or None when the
             player stands still.
+        wanted: The last direction asked with the keyboard, or None. It
+            is kept until it can be taken, so a turn asked before a
+            crossing is done when the crossing is reached.
+        progress: Part of the next cell already travelled, from 0 to 1.
+        speed: Cells per second. Each player has its own, so the level
+            or the cheat mode can change it.
     """
 
     cell: Cell
     direction: Direction | None = None
+    wanted: Direction | None = None
+    progress: float = 0.0
+    speed: float = PLAYER_SPEED
+
+    def update(self, dt: float, maze: list[list[int]]) -> None:
+        """Move the player for the time elapsed since the last frame.
+
+        One step is taken each time progress reaches a whole cell. The
+        rest is kept, so the speed stays exact over time. A while loop
+        is used so that a slow frame can take more than one step.
+
+        Args:
+            dt: Time elapsed since the last frame, in seconds.
+            maze: Wall codes of the maze, indexed maze[y][x].
+        """
+        self.progress += self.speed * dt
+        while self.progress >= 1:
+            self.progress -= 1
+            self.step(maze)
+
+    def step(self, maze: list[list[int]]) -> None:
+        """Move the player by one cell, if a wall does not block him.
+
+        The wanted direction is taken if it is open; otherwise the
+        player goes on straight. In front of a wall he stops (direction
+        becomes None), but wanted is kept for later.
+
+        Args:
+            maze: Wall codes of the maze, indexed maze[y][x].
+        """
+        if self.wanted is not None and can_move(maze, self.cell, self.wanted):
+            self.direction = self.wanted
+        if self.direction is None:
+            return
+        if not can_move(maze, self.cell, self.direction):
+            self.direction = None
+            return
+        dx, dy = self.direction.value
+        self.cell = (self.cell[0] + dx, self.cell[1] + dy)
