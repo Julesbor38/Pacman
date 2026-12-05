@@ -44,6 +44,10 @@ KEY_DIRECTIONS = {
     pygame.K_RIGHT: Direction.RIGHT,
     pygame.K_d: Direction.RIGHT,
 }
+# Pac-Man frames: 1.png mouth open, 2.png half open, 3.png closed. The
+# cycle plays them back and forth, MOUTH_SPEED frames per second.
+MOUTH_CYCLE = (0, 1, 2, 1)
+MOUTH_SPEED = 12
 
 
 def draw_cell(
@@ -82,6 +86,29 @@ def draw_cell(
         draw_line(surface, left, top, left, bottom, WALL_COLOR)
 
 
+def load_pacman_sprites(cell: int) -> dict[Direction, list[pygame.Surface]]:
+    """Load the three Pac-Man frames of each direction, fitted to a cell.
+
+    The frames are read from assets/pacman-<direction>/1.png to 3.png
+    and resized once here, because resize_image is slow.
+
+    Args:
+        cell: Side of a maze cell, in pixels.
+
+    Returns:
+        For each direction, its three frames, from mouth open to closed.
+    """
+    sprites: dict[Direction, list[pygame.Surface]] = {}
+    for direction in Direction:
+        folder = ASSETS / f"pacman-{direction.name.lower()}"
+        frames: list[pygame.Surface] = []
+        for number in (1, 2, 3):
+            image = pygame.image.load(folder / f"{number}.png")
+            frames.append(resize_image(image, cell))
+            sprites[direction] = frames
+    return sprites
+
+
 class GameScreen(Screen):
     """Shows the first level: maze, pac-gums, Pac-Man and level number."""
 
@@ -93,9 +120,10 @@ class GameScreen(Screen):
         HUD, whatever the level size in the configuration.
 
         Pac-Man starts on the free cell closest to the middle, with no
-        pac-gum under him. His sprite is resized to one cell here, once,
-        because resize_image is slow. The score starts at 0; the points
-        of each kind of pac-gum come from the configuration.
+        pac-gum under him, facing right. His sprites are resized to one
+        cell here, once, because resize_image is slow. The score starts
+        at 0; the points of each kind of pac-gum come from the
+        configuration.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -116,8 +144,9 @@ class GameScreen(Screen):
         self.pellets: Pellets = create_pellets(
             self.maze, config.pacgum, config.seed, self.player.cell
         )
-        image = pygame.image.load(ASSETS / "pacman-right" / "2.png")
-        self.pacman_sprite = resize_image(image, self.cell)
+        self.pacman_sprites = load_pacman_sprites(self.cell)
+        self.facing = Direction.RIGHT
+        self.mouth_time = 0.0
         self.score = 0
         self.points = {
             "pacgum": config.points_per_pacgum,
@@ -185,6 +214,9 @@ class GameScreen(Screen):
     def update(self, dt: float) -> None:
         """Move Pac-Man, then let him eat the pac-gum on his cell.
 
+        While Pac-Man moves, he faces his direction and his mouth
+        animation runs; when a wall stops him, both stay as they are.
+
         Pellets.eat removes the pac-gum, so it scores only once and is
         no longer drawn.
 
@@ -192,6 +224,9 @@ class GameScreen(Screen):
             dt: Time elapsed since the last frame, in seconds.
         """
         self.player.update(dt, self.maze)
+        if self.player.direction is not None:
+            self.facing = self.player.direction
+            self.mouth_time += dt
         kind = self.pellets.eat(self.player.cell)
         if kind is not None:
             self.score += self.points[kind]
@@ -223,4 +258,6 @@ class GameScreen(Screen):
         x, y = self.player.cell
         left = self.layout.left + x * self.cell
         top = self.layout.top + y * self.cell
-        surface.blit(self.pacman_sprite, (left, top))
+        step = int(self.mouth_time * MOUTH_SPEED) % len(MOUTH_CYCLE)
+        frame = self.pacman_sprites[self.facing][MOUTH_CYCLE[step]]
+        surface.blit(frame, (left, top))

@@ -289,6 +289,13 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes. Two minutes of simulated random play: 54 of 127 pellets eaten (53 pac-gums, 1 super), score 580 = 53 x 10 + 50, eaten pellets no longer drawn.
 - Next step: smooth movement between cells, sprite facing the direction, restart the game when Start Game is chosen again.
 
+### 2026-12-05 — Pac-Man faces his direction and chews
+- Who: ajeloyan
+- Done: `load_pacman_sprites` loads the 3 frames of the 4 directions, resized to the cell once; the game screen keeps `facing` (last direction moved, so Pac-Man does not turn back right when a wall stops him) and `mouth_time`; the frames are played back and forth (open, half, closed, half) at 12 per second while he moves.
+- Blocked and solved: Pac-Man did not turn, because of a typo (`self.facting`): Python creates the misspelt attribute without any error, and mypy does not catch it either.
+- Tested: `make lint` passes; `make run`. Simulated: faces right at the start, up then down after the keys, all 4 mouth steps played, mouth frozen and facing kept when stopped by a wall.
+- Next step: start a new game each time Start Game is chosen.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.
