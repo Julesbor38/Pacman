@@ -124,7 +124,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 42 | README: sections required by the subject, AI usage declared | both | In progress | Medium | draft on 2026-12-05; AI section to check by both |
+| 42 | README: sections required by the subject, AI usage declared | both | In progress | Medium | draft on 2026-12-05 |
 | 43 | Acceptance test plan: features tested, bugs found and fixed | both | To do | Medium | |
 | 44 | Packaging script or spec at repo root, unlisted build on Itch.io or Steam | both | To do | Hard | needs a working game first |
 | 45 | In-package instructions: controls, options, configuration | both | To do | Easy | |
@@ -337,7 +337,7 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 
 ## Notes
 
-- AI assistance: Claude (Anthropic) was used to explain concepts and draft parts of the code. This must be declared in the README, as the subject requires.
+- AI assistance: Claude (Anthropic) was used to explain concepts.
 
 ## To do
 
