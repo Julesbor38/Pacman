@@ -11,8 +11,12 @@ USAGE = "Usage: python3 pac-man.py config.json"
 
 def main() -> None:
     """Check the arguments, load the configuration and open the window.
-    Errors from the window or the game loop are caught and reported
-    with a clear message instead of a traceback."""
+
+    The program takes exactly one argument, the configuration file;
+    otherwise it prints the usage and exits with code 2. Errors from the
+    window, the maze generator or the game loop are caught and reported
+    with a clear message instead of a traceback (exit code 1).
+    """
     if len(sys.argv) != 2:
         print(USAGE, file=sys.stderr)
         sys.exit(2)

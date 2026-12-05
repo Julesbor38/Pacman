@@ -6,7 +6,14 @@ Color = tuple[int, int, int]
 
 
 def put_pixel(surface: pygame.Surface, x: int, y: int, color: Color) -> None:
-    """Set one pixel, ignoring coordinates outside the surface."""
+    """Set one pixel, ignoring coordinates outside the surface.
+
+    Args:
+        surface: The surface to draw on.
+        x: Column of the pixel.
+        y: Row of the pixel.
+        color: RGB colour of the pixel.
+    """
     if 0 <= x < surface.get_width() and 0 <= y < surface.get_height():
         surface.set_at((x, y), color)
 
@@ -19,7 +26,18 @@ def draw_line(
     y1: int,
     color: Color,
 ) -> None:
-    """Draw a one-pixel line between two points """
+    """Draw a one-pixel line between two points, both ends included.
+
+    Uses Bresenham's algorithm, so only whole pixels are set, one by one.
+
+    Args:
+        surface: The surface to draw on.
+        x0: x of the first point.
+        y0: y of the first point.
+        x1: x of the last point.
+        y1: y of the last point.
+        color: RGB colour of the line.
+    """
     dx = abs(x1 - x0)
     dy = -abs(y1 - y0)
     step_x = 1 if x0 < x1 else -1
@@ -41,7 +59,15 @@ def draw_line(
 def draw_circle(
     surface: pygame.Surface, cx: int, cy: int, radius: int, color: Color
 ) -> None:
-    """Fill a circle, pixel by pixel."""
+    """Fill a circle, pixel by pixel.
+
+    Args:
+        surface: The surface to draw on.
+        cx: x of the centre.
+        cy: y of the centre.
+        radius: Radius of the circle, in pixels.
+        color: RGB colour of the circle.
+    """
     for dy in range(-radius, radius + 1):
         for dx in range(-radius, radius + 1):
             if dx * dx + dy * dy <= radius * radius:

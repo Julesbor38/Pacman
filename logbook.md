@@ -315,6 +315,18 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes; `make run`. 6000 frames of random keys on 21 x 15, 15 x 15 and 101 x 101: `direction` is always open (never drawn into a wall), no move through a wall or into the pillar, at most 0.1 cell per frame at 6 cells per second (no jump); starts on the first frame after a key; stops centred at a wall.
 - Next step: ghosts, lives, HUD, timer, levels, pause (to split with jbordelli).
 
+### 2026-12-05 — README draft, docstrings everywhere
+- Who: ajeloyan
+- Done: README draft with every section the subject asks for (description and status, instructions, configuration, highscore, maze generation, implementation, architecture, project management, resources and use of AI). Docstrings added where they were missing: `parsing.py` (module and every function), `pellets.py` (`eat`, `create_pellets`), `canvas.py`, `pac-man.py`, and the four package `__init__.py`. Every module, class and function now has one.
+- Review of `parsing.py`, points to fix: missing keys are replaced by defaults without a message (the subject asks for clear messages on missing keys); a non-UTF-8 file is reported as "invalid JSON" because the `ValueError` branch catches `UnicodeDecodeError` first; with 2 to 9 levels, the padding uses 21 x 15 levels instead of the size given in the file.
+- Next step: fix those points, move the logbook to a project management folder, check the AI section of the README with jbordelli.
+
+### 2026-12-05 — Configuration fixes
+- Who: ajeloyan (with the assistant, on jbordelli's `parsing.py`)
+- Done: a missing key, in the file or in a level, now gives a warning before taking its default; a file that is not UTF-8 is reported as unreadable instead of invalid JSON (the `OSError`/`UnicodeDecodeError` branch now comes first); with 2 to 9 levels the last level is repeated up to 10 instead of adding 21 x 15 levels; with no valid level, the default levels are used with a warning. README configuration section updated to match.
+- Tested: `make lint` passes; `config.json` loads without warnings; partial config, two levels, empty and garbage level lists, binary file give the expected warnings and values; the 42 trapped configs of the audit still start the game with no traceback.
+- Next step: move the logbook to a project management folder, check the AI section of the README with jbordelli.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.

@@ -16,7 +16,15 @@ class Pellets:
     super_dots: set[Cell] = field(default_factory=set)
 
     def eat(self, cell: Cell) -> str | None:
-        """Remove the pellet on this cell and return its kind, if any."""
+        """Remove the pellet on this cell and return its kind, if any.
+
+        Args:
+            cell: The (x, y) cell Pac-Man is on.
+
+        Returns:
+            "pacgum" or "super" for the pellet eaten, or None if the
+            cell was empty.
+        """
         if cell in self.dots:
             self.dots.remove(cell)
             return "pacgum"
@@ -36,7 +44,17 @@ def create_pellets(
     """Cover a percentage of free cells with pac-gums, and add corner pellets.
 
     The four corners get a super pac-gum each and are left out of the
-    percentage. The same seed always gives the same placement.
+    percentage. The same seed always gives the same placement. Cells of
+    the 42 pillar and the start cell never get a pellet.
+
+    Args:
+        maze: Wall codes of the maze, indexed maze[y][x].
+        percent: Percentage of free cells to cover, from the config.
+        seed: Seed of the random placement.
+        start: Pac-Man's start cell, kept empty, or None.
+
+    Returns:
+        The pac-gums and super pac-gums of the level.
     """
     height = len(maze)
     width = len(maze[0])
