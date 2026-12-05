@@ -1,5 +1,5 @@
 """Ghosts: logic only. Each ghost aims at a target cell with BFS."""
-
+from enum import Enum
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
@@ -25,6 +25,13 @@ ORBIT_OFFSETS = (
     (0, ORBIT_RADIUS),
     (-ORBIT_RADIUS, 0),
 )
+
+
+class GhostMode(Enum):
+    CHASE = "chase"
+    FRIGHTENED = "frightened"
+    EATEN = "eaten"
+
 
 REVERSE = {
     Direction.UP: Direction.DOWN,
@@ -78,6 +85,7 @@ class Ghost(ABC):
             speed: Cells per second.
         """
         self.cell = cell
+        self.mode = GhostMode.CHASE
         self.direction: Direction | None = None
         self.progress = 0.0
         self.speed = speed
@@ -101,6 +109,10 @@ class Ghost(ABC):
         self.pacman_facing = pacman_facing
         self.blinky_cell = blinky_cell
         self.pacman_moving = pacman_moving
+
+    def is_dangerous(self) -> bool:
+        """Return True when the ghost can hurt Pac-Man."""
+        return self.mode == GhostMode.CHASE
 
     @abstractmethod
     def target_cell(self, maze: list[list[int]]) -> Cell:
