@@ -69,8 +69,8 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 18 | Show the level number over the maze | jbordelli | Done (not pushed) | Easy | label is hard-coded to "LEVEL 1" |
 | 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done | Medium | `game/pellets.py`, seeded, `pacgum` in config |
 | 20 | Win the level when all pac-gums are eaten | ajeloyan | Done | Easy | one level for now, so winning it shows the victory screen; with 10 levels it will go to the next one |
-| 21 | HUD: score, lives, time left | to confirm | To do | Easy | uses the bitmap font |
-| 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
+| 21 | HUD: score, lives, time left | both | Done | Easy | lives as icons (logic by jbordelli), time bar and HUD layout by ajeloyan |
+| 22 | Decide what happens when the timer runs out | ajeloyan | Done | Easy | a life is lost and the timer restarts; game over at 0 lives |
 | 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
 | 53 | Handle maze generator failure | ajeloyan | Done | Easy | `MazeError` in `maze.py`, clear message in `pac-man.py`, no traceback |
 | 55 | Window size defined once, passed to the game screen | ajeloyan | Done | Easy | `WINDOW_WIDTH`, `WINDOW_HEIGHT` in `ui/app.py`; the menus do not scale with the window yet |
@@ -326,6 +326,19 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: a missing key, in the file or in a level, now gives a warning before taking its default; a file that is not UTF-8 is reported as unreadable instead of invalid JSON (the `OSError`/`UnicodeDecodeError` branch now comes first); with 2 to 9 levels the last level is repeated up to 10 instead of adding 21 x 15 levels; with no valid level, the default levels are used with a warning. README configuration section updated to match.
 - Tested: `make lint` passes; `config.json` loads without warnings; partial config, two levels, empty and garbage level lists, binary file give the expected warnings and values; the 42 trapped configs of the audit still start the game with no traceback.
 - Next step: move the logbook to a project management folder, check the AI section of the README with jbordelli.
+
+### 2026-12-06 — Level time limit
+- Who: ajeloyan (lives, `respawn` and `lose_life` by jbordelli)
+- Done: `time_left` restarts at `level_max_time` in `respawn`; `update` counts it down first and calls `lose_life` at 0. Time shown next to the level in the HUD, rounded up so 0 is never shown while time is left. Removed the duplicated player set-up from `start`, now done by `respawn`.
+- Decided: when the time runs out, Pac-Man loses a life and the timer restarts; the pac-gums eaten stay eaten; game over at 0 lives (the subject leaves this choice to us).
+- Tested: `make lint` passes. With a 10 s limit and no move: a life lost at 10, 20 and 30 s, then the game over screen with the score.
+- Next step: nicer HUD (lives as Pac-Man icons, time bar), then the pause menu while jbordelli finishes the ghosts.
+
+### 2026-12-06 — HUD with life icons and a time bar
+- Who: ajeloyan
+- Done: `fill_rect` in `ui/canvas.py`; the HUD moves to `draw_hud`, `draw_lives`, `time_color` and `draw_timer` in the game screen. Lives are Pac-Man icons (`1.png`, 26 px) up to 3, then one icon and "X4", "X10"... Time is a 160 px bar that empties, with the time as minutes:seconds; white, then yellow below a third of the level time, red in the last 10 seconds.
+- Tested: `make lint` passes. Rendered with 3, 4 and 10 lives, 90 s and 600 s levels, "LEVEL 10" width and a 7-digit score: at least 13 px between every part. With 4 or 5 icons the lives ran into the bar, hence the limit of 3.
+- Next step: merge jbordelli's ghosts (`game/ghost.py`, `game/pathfinding.py`) and put them in the game.
 
 ## Open questions
 

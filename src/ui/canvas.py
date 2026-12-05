@@ -72,3 +72,26 @@ def draw_circle(
         for dx in range(-radius, radius + 1):
             if dx * dx + dy * dy <= radius * radius:
                 put_pixel(surface, cx + dx, cy + dy, color)
+
+
+def fill_rect(surface: pygame.Surface,
+              x: int,
+              y: int,
+              width: int,
+              height: int,
+              color: Color) -> None:
+    """Fill a rectangle, pixel by pixel.
+
+    A width or height of 0 draws nothing.
+
+    Args:
+        surface: The surface to draw on.
+        x: x of the top-left corner.
+        y: y of the top-left corner.
+        width: Width of the rectangle, in pixels.
+        height: Height of the rectangle, in pixels.
+        color: RGB colour of the rectangle.
+    """
+    for py in range(y, y + height):
+        for px in range(x, x + width):
+            put_pixel(surface, px, py, color)

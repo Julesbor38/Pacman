@@ -1,5 +1,6 @@
 """Game screen: the first level, with Pac-Man, pac-gums and score."""
 
+import math
 from pathlib import Path
 
 import pygame
@@ -15,7 +16,7 @@ from ...maze import (
     make_maze,
 )
 from ...parsing import Config
-from ..canvas import Color, draw_circle, draw_line, put_pixel
+from ..canvas import Color, draw_circle, draw_line, put_pixel, fill_rect
 from ..decor import resize_image
 from ..font import draw_text, text_width
 from ..layout import maze_layout
@@ -32,8 +33,7 @@ TEXT_COLOR: Color = (255, 255, 255)
 PACGUM_COLOR: Color = (255, 184, 151)
 SUPER_PACGUM_COLOR: Color = (255, 255, 255)
 ASSETS = Path(__file__).parent.parent / "assets"
-# Arrows and WASD. event.key is the physical key, so ZQSD works too on an
-# AZERTY keyboard.
+
 KEY_DIRECTIONS = {
     pygame.K_UP: Direction.UP,
     pygame.K_w: Direction.UP,
@@ -44,10 +44,19 @@ KEY_DIRECTIONS = {
     pygame.K_RIGHT: Direction.RIGHT,
     pygame.K_d: Direction.RIGHT,
 }
-# Pac-Man frames: 1.png mouth open, 2.png half open, 3.png closed. The
-# cycle plays them back and forth, MOUTH_SPEED frames per second.
+
 MOUTH_CYCLE = (0, 1, 2, 1)
 MOUTH_SPEED = 12
+HUD_TEXT_Y = 10
+HUD_GAP = 18
+LIFE_ICON_SIZE = 26
+MAX_LIFE_ICONS = 3
+TIME_BAR_WIDTH = 160
+TIME_BAR_HEIGHT = 12
+DANGER_TIME = 10
+TIME_BAR_BACK: Color = (30, 30, 60)
+TIME_WARNING_COLOR: Color = (255, 220, 0)
+TIME_DANGER_COLOR: Color = (255, 60, 60)
 
 
 def draw_cell(
@@ -142,6 +151,8 @@ class GameScreen(Screen):
         self.cell = self.layout.cell
         self.maze_surface = self.build_maze_surface()
         self.pacman_sprites = load_pacman_sprites(self.cell)
+        icon = pygame.image.load(ASSETS / "pacman-right" / "1.png")
+        self.life_icon = resize_image(icon, LIFE_ICON_SIZE)
         self.points = {
             "pacgum": config.points_per_pacgum,
             "super": config.points_per_super_pacgum,
@@ -151,29 +162,39 @@ class GameScreen(Screen):
     def start(self) -> None:
         """Set up a new game on the same maze.
 
-        Pac-Man goes back to the free cell closest to the middle, facing
-        right, every pac-gum is put back (none under Pac-Man), the score
-        goes back to 0 and result to None (game running). App calls it
-        each time Start Game is chosen from the menu.
+        Pac-Man is placed by respawn (which also restarts the timer),
+        every pac-gum is put back (none under Pac-Man), the score goes
+        back to 0, the lives to the configured number, and result to
+        None (game running). App calls it each time Start Game is chosen
+        from the menu.
         """
-        self.player = Player(start_cell(self.maze))
         self.respawn()
         self.pellets: Pellets = create_pellets(
             self.maze, self.config.pacgum, self.config.seed,
             self.player.cell
         )
-        self.facing = Direction.RIGHT
-        self.mouth_time = 0.0
         self.score = 0
         self.lives = self.config.lives
         self.result: State | None = None
 
     def respawn(self) -> None:
+        """Put Pac-Man back in the middle and restart the level timer.
+
+        Used at the start of a game and after each life lost. Pac-Man
+        stands still on the free cell closest to the middle, facing
+        right; the pac-gums already eaten stay eaten.
+        """
         self.player = Player(start_cell(self.maze))
         self.facing = Direction.RIGHT
         self.mouth_time = 0.0
+        self.time_left = float(self.config.level_max_time)
 
     def lose_life(self) -> None:
+        """Take one life away; respawn, or end the game at zero.
+
+        At zero lives, result becomes State.GAME_OVER and App shows the
+        game over screen.
+        """
         self.lives -= 1
         if self.lives == 0:
             self.result = State.GAME_OVER
@@ -239,7 +260,10 @@ class GameScreen(Screen):
         return None
 
     def update(self, dt: float) -> None:
-        """Move Pac-Man, then let him eat the pac-gum on his cell.
+        """Run the timer, move Pac-Man, then let him eat a pac-gum.
+
+        The time left goes down first: when it reaches 0, a life is lost
+        (see lose_life) and nothing else happens in this frame.
 
         While Pac-Man moves, he faces his direction and his mouth
         animation runs; when a wall stops him, both stay as they are.
@@ -251,6 +275,10 @@ class GameScreen(Screen):
         Args:
             dt: Time elapsed since the last frame, in seconds.
         """
+        self.time_left -= dt
+        if self.time_left <= 0:
+            self.lose_life()
+            return
         self.player.update(dt, self.maze)
         if self.player.direction is not None:
             self.facing = self.player.direction
@@ -261,8 +289,95 @@ class GameScreen(Screen):
         if self.pellets.is_empty():
             self.result = State.VICTORY
 
+    def draw_hud(self, surface: pygame.Surface) -> None:
+        """Draw the HUD band above the maze.
+
+        From left to right: the level, the lives (just after it), the
+        time bar in the centre of the window, and the score aligned on
+        the right edge.
+
+        Args:
+            surface: The surface to draw on.
+        """
+        left = MARGIN + 4
+        level_text = "LEVEL 1"
+        draw_text(surface, left, HUD_TEXT_Y, level_text, TEXT_COLOR,
+                  TEXT_SCALE)
+        self.draw_lives(surface, left + text_width(level_text, TEXT_SCALE) +
+                        HUD_GAP)
+        self.draw_timer(surface)
+        score_text = f"SCORE {self.score}"
+        score_x = (surface.get_width() - left - text_width(score_text,
+                   TEXT_SCALE))
+        draw_text(surface, score_x, HUD_TEXT_Y, score_text, TEXT_COLOR,
+                  TEXT_SCALE)
+
+    def draw_lives(self, surface: pygame.Surface, x: int) -> None:
+        """Draw one Pac-Man icon per life, or one icon and "X<lives>".
+
+        Up to MAX_LIFE_ICONS lives, each life is an icon. Above that,
+        a single icon and the number are shown, so the HUD never runs
+        into the time bar (the configuration allows up to 10 lives).
+
+        Args:
+            surface: The surface to draw on.
+            x: x where the first icon starts.
+        """
+        icon_y = (HUD_HEIGHT - LIFE_ICON_SIZE) // 2
+        if self.lives <= MAX_LIFE_ICONS:
+            for _ in range(self.lives):
+                surface.blit(self.life_icon, (x, icon_y))
+                x += LIFE_ICON_SIZE + 4
+        else:
+            surface.blit(self.life_icon, (x, icon_y))
+            draw_text(surface, x + LIFE_ICON_SIZE + 6, HUD_TEXT_Y,
+                      f"X{self.lives}", TEXT_COLOR, TEXT_SCALE)
+
+    def time_color(self) -> Color:
+        """Return the colour of the time bar and label.
+
+        Red in the last DANGER_TIME seconds, yellow below a third of
+        the level time, white otherwise.
+
+        Returns:
+            The RGB colour to use.
+        """
+        if self.time_left <= DANGER_TIME:
+            return TIME_DANGER_COLOR
+        if self.time_left <= self.config.level_max_time / 3:
+            return TIME_WARNING_COLOR
+        return TEXT_COLOR
+
+    def draw_timer(self, surface: pygame.Surface) -> None:
+        """Draw the time left as a bar and as minutes:seconds.
+
+        The coloured part of the bar is the share of the level time
+        left. The seconds are rounded up, so 0:00 is only shown when the
+        time is over. Bar and label are centred together in the window.
+
+        Args:
+            surface: The surface to draw on.
+        """
+        seconds = max(0, math.ceil(self.time_left))
+        label = f"{seconds // 60}:{seconds % 60:02d}"
+        color = self.time_color()
+        label_width = text_width(label, TEXT_SCALE)
+        bar_x = (surface.get_width() - TIME_BAR_WIDTH - 12
+                 - label_width) // 2
+        bar_y = (HUD_HEIGHT - TIME_BAR_HEIGHT) // 2
+        ratio = max(0.0, self.time_left) / self.config.level_max_time
+        fill_rect(surface, bar_x, bar_y, TIME_BAR_WIDTH, TIME_BAR_HEIGHT,
+                  TIME_BAR_BACK)
+        fill_rect(surface, bar_x, bar_y, round(TIME_BAR_WIDTH * ratio),
+                  TIME_BAR_HEIGHT, color)
+        draw_text(surface, bar_x + TIME_BAR_WIDTH + 12, HUD_TEXT_Y, label,
+                  color, TEXT_SCALE)
+
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the maze, the pac-gums, Pac-Man, the level, lives and the score.
+        """Draw the maze, the pac-gums, Pac-Man and the HUD.
+
+        The HUD is drawn by draw_hud: level and lives on the left, time
+        bar in the centre, score on the right.
 
         Pac-Man is drawn between his cell and the next one, using his
         direction and progress, so he glides instead of jumping. The
@@ -282,14 +397,7 @@ class GameScreen(Screen):
         for x, y in self.pellets.super_dots:
             cx, cy = self.cell_center(x, y)
             draw_circle(surface, cx, cy, super_radius, SUPER_PACGUM_COLOR)
-        draw_text(surface, MARGIN + 4, 10, "LEVEL 1", TEXT_COLOR, TEXT_SCALE)
-        lives_text = f"LIVES {self.lives}"
-        lives_x = (surface.get_width() - text_width(lives_text, TEXT_SCALE)) // 2
-        draw_text(surface, lives_x, 10, lives_text, TEXT_COLOR, TEXT_SCALE)
-        score_text = f"SCORE {self.score}"
-        score_x = (surface.get_width() - MARGIN - 4 - text_width(score_text,
-                                                                 TEXT_SCALE))
-        draw_text(surface, score_x, 10, score_text, TEXT_COLOR, TEXT_SCALE)
+        self.draw_hud(surface)
         x, y = self.player.cell
         dx, dy = (0, 0)
         if self.player.direction is not None:
