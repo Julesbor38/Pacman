@@ -79,7 +79,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 23 | Player movement and wall collisions | ajeloyan | In progress | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player`; Pac-Man drawn on the game screen; keyboard and moving still to do |
+| 23 | Player movement and wall collisions | ajeloyan | Done | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player` with `update`/`step`; Pac-Man drawn and steered with arrows or WASD, cell by cell |
 | 24 | Smooth movement (interpolation between cells) | ajeloyan | To do | Hard | current version moves cell by cell |
 | 25 | Death, lost life, respawn | to confirm | To do | Medium | |
 
@@ -276,6 +276,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Decided: speed is stored in each player, so the level and the cheat mode can change it; Pac-Man and ghost speeds will grow with the level (to settle when level progression is done).
 - Tested: `make lint` passes. 5000 frames of random keys on 21 x 15, 15 x 15 and 101 x 101: never through a wall or into the pillar. Stops at walls; a turn asked before a crossing is done at the crossing; half-turn on the next step; a key toward a wall while still does nothing; 6 cells per second (the 6th step can land one frame late because of float rounding, without drift).
 - Next step: keyboard (arrows and WASD) and `update` on the game screen.
+
+### 2026-12-05 — Pac-Man moves on screen
+- Who: ajeloyan
+- Done: `KEY_DIRECTIONS` in the game screen (arrows and WASD; ZQSD on AZERTY, since `event.key` is the physical key); `handle_event` sets `player.wanted`; `GameScreen.update` calls `player.update`.
+- Tested: `make lint` passes; `make run`: Pac-Man moves cell by cell, stops at walls, turns at crossings. Simulated key presses in the app: blocked keys do nothing, up and down move him, Escape returns to the menu.
+- Next step: eat the pac-gums and count the score.
 
 ## Open questions
 

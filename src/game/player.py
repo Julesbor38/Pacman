@@ -19,7 +19,6 @@ class Direction(Enum):
     RIGHT = (1, 0)
 
 
-# Wall bit to check in a cell before leaving it in each direction.
 WALL_OF = {
     Direction.UP: WALL_NORTH,
     Direction.DOWN: WALL_SOUTH,

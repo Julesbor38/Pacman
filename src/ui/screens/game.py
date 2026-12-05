@@ -5,7 +5,7 @@ from pathlib import Path
 import pygame
 
 from ...game.pellets import Pellets, create_pellets
-from ...game.player import Player, start_cell
+from ...game.player import Direction, Player, start_cell
 from ...maze import (
     PILLAR_42,
     WALL_EAST,
@@ -32,6 +32,18 @@ TEXT_COLOR: Color = (255, 255, 255)
 PACGUM_COLOR: Color = (255, 184, 151)
 SUPER_PACGUM_COLOR: Color = (255, 255, 255)
 ASSETS = Path(__file__).parent.parent / "assets"
+# Arrows and WASD. event.key is the physical key, so ZQSD works too on an
+# AZERTY keyboard.
+KEY_DIRECTIONS = {
+    pygame.K_UP: Direction.UP,
+    pygame.K_w: Direction.UP,
+    pygame.K_DOWN: Direction.DOWN,
+    pygame.K_s: Direction.DOWN,
+    pygame.K_LEFT: Direction.LEFT,
+    pygame.K_a: Direction.LEFT,
+    pygame.K_RIGHT: Direction.RIGHT,
+    pygame.K_d: Direction.RIGHT,
+}
 
 
 def draw_cell(
@@ -145,7 +157,10 @@ class GameScreen(Screen):
         return left, top
 
     def handle_event(self, event: pygame.event.Event) -> State | None:
-        """Go back to the main menu when Escape is pressed.
+        """Steer Pac-Man with the arrows or WASD, or leave with Escape.
+
+        A direction key only sets the wanted direction: Player.step
+        takes it as soon as no wall blocks it.
 
         Args:
             event: The pygame event to handle.
@@ -153,9 +168,21 @@ class GameScreen(Screen):
         Returns:
             State.MENU when Escape is pressed, otherwise None.
         """
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        if event.type != pygame.KEYDOWN:
+            return None
+        if event.key == pygame.K_ESCAPE:
             return State.MENU
+        if event.key in KEY_DIRECTIONS:
+            self.player.wanted = KEY_DIRECTIONS[event.key]
         return None
+
+    def update(self, dt: float) -> None:
+        """Move Pac-Man for the time elapsed since the last frame.
+
+        Args:
+            dt: Time elapsed since the last frame, in seconds.
+        """
+        self.player.update(dt, self.maze)
 
     def render(self, surface: pygame.Surface) -> None:
         """Draw the maze, the pac-gums, Pac-Man and the level label.
