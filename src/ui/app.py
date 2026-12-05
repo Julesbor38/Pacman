@@ -44,12 +44,14 @@ class App:
         self.highscores = Highscores(config.highscore_filename)
         self.highscores.load()
         self.game = GameScreen(config, width, height)
+        self.victory = EndScreen(self.highscores, won=True)
+        self.game_over = EndScreen(self.highscores, won=False)
         self.screens: dict[State, Screen] = {
             State.MENU: MainMenu(),
             State.INSTRUCTIONS: InstructionsScreen(config),
             State.HIGHSCORES: HighscoresScreen(self.highscores),
-            State.GAME_OVER: EndScreen(self.highscores, won=False),
-            State.VICTORY: EndScreen(self.highscores, won=True),
+            State.GAME_OVER: self.game_over,
+            State.VICTORY: self.victory,
             State.PLAYING: self.game,
         }
         self.state = State.MENU
@@ -85,12 +87,33 @@ class App:
         pygame.display.flip()
 
     def update(self, dt: float) -> None:
-        """Update the game state and the screen.
+        """Update the current screen, then end the game if it is over.
+
+        The game screen only sets its result; switching to the end
+        screen is done here, like every other change of screen.
 
         Args:
         dt: Time elapsed since the last frame, in seconds.
         """
         self.screens[self.state].update(dt)
+        if self.state == State.PLAYING and self.game.result is not None:
+            self.end_game(self.game.result)
+
+    def end_game(self, result: State) -> None:
+        """Show the end screen matching the result of the game.
+
+        The end screen gets the final score first: it decides there if
+        the name entry is shown.
+
+        Args:
+            result: State.VICTORY or State.GAME_OVER.
+        """
+        if result == State.VICTORY:
+            end_screen = self.victory
+        else:
+            end_screen = self.game_over
+        end_screen.start(self.game.score)
+        self.state = result
 
     def run(self) -> None:
         """Run the main loop until the user quits.

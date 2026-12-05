@@ -68,7 +68,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 17 | Generate and display the maze | jbordelli | Done | Medium | `maze.py` and `ui/screens/game.py` on GitHub; `game/board.py` version not pushed |
 | 18 | Show the level number over the maze | jbordelli | Done (not pushed) | Easy | label is hard-coded to "LEVEL 1" |
 | 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done | Medium | `game/pellets.py`, seeded, `pacgum` in config |
-| 20 | Win the level when all pac-gums are eaten | to confirm | To do | Easy | `Pellets.is_empty()` exists, not used yet |
+| 20 | Win the level when all pac-gums are eaten | ajeloyan | Done | Easy | one level for now, so winning it shows the victory screen; with 10 levels it will go to the next one |
 | 21 | HUD: score, lives, time left | to confirm | To do | Easy | uses the bitmap font |
 | 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
 | 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
@@ -105,7 +105,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 33 | Next level keeps score and lives, with a new seed each level | to confirm | To do | Medium | first level uses seed 42 |
-| 34 | Game over and win screens | ajeloyan | In progress | Medium | screens done; the game must call `start(score)` |
+| 34 | Game over and win screens | ajeloyan | In progress | Medium | victory wired (`App.end_game`); game over to wire when lives are lost |
 | 35 | Pause menu: resume or back to menu | to confirm | To do | Easy | key to decide: P or Escape |
 | 36 | At least 10 levels, all the same size | both | In progress | Easy | one entry in config, repeated 10 times; only level 1 is played for now |
 | 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
@@ -301,6 +301,13 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: `GameScreen.start()` resets Pac-Man, the pac-gums, the score, the facing and the mouth animation; `__init__` keeps only what does not change (maze, its surface, sprites, points) and calls `start()`. `App` keeps the game screen in `self.game` (typed `GameScreen`, so mypy knows `start`) and calls `start()` only when going from the menu to the game, so that coming back from the pause will not restart.
 - Tested: `make lint` passes. Simulated: after some play (score 30, 3 pac-gums eaten), Escape then Start Game gives score 0, Pac-Man back in the middle facing right, 127 / 127 pac-gums. The maze is the same, as the subject asks for the first level (fixed seed).
 - Next step: win the level when every pac-gum is eaten, and show the victory screen.
+
+### 2026-12-05 — Victory when every pac-gum is eaten
+- Who: ajeloyan
+- Done: `GameScreen` sets `result` to `State.VICTORY` when `Pellets.is_empty()`; `App.update` sees it and calls `end_game`, which gives the score to the end screen (`EndScreen.start`) then switches to it. `App` keeps both end screens in attributes (`self.victory`, `self.game_over`) so mypy knows `start`. The same path will serve the game over.
+- Blocked and solved: after a win, Start Game went straight back to the victory screen with a score of 0, because `result` was reset in `__init__` and not in `start()`. Rule kept: everything that changes during a game is reset in `start()`.
+- Tested: `make lint` passes. Two full games played by a simulated player through the real keys and loop: victory after 51 s with 1430 points (123 x 10 + 4 x 50), name entered and saved to the highscore file, new game starts normally, second victory.
+- Next step: smooth movement between cells.
 
 ## Open questions
 

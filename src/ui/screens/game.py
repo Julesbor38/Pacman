@@ -152,9 +152,9 @@ class GameScreen(Screen):
         """Set up a new game on the same maze.
 
         Pac-Man goes back to the free cell closest to the middle, facing
-        right, every pac-gum is put back (none under Pac-Man), and the
-        score goes back to 0. App calls it each time Start Game is
-        chosen from the menu.
+        right, every pac-gum is put back (none under Pac-Man), the score
+        goes back to 0 and result to None (game running). App calls it
+        each time Start Game is chosen from the menu.
         """
         self.player = Player(start_cell(self.maze))
         self.pellets: Pellets = create_pellets(
@@ -164,6 +164,7 @@ class GameScreen(Screen):
         self.facing = Direction.RIGHT
         self.mouth_time = 0.0
         self.score = 0
+        self.result: State | None = None
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
@@ -230,7 +231,8 @@ class GameScreen(Screen):
         animation runs; when a wall stops him, both stay as they are.
 
         Pellets.eat removes the pac-gum, so it scores only once and is
-        no longer drawn.
+        no longer drawn. When none is left, result becomes
+        State.VICTORY; App sees it and shows the victory screen.
 
         Args:
             dt: Time elapsed since the last frame, in seconds.
@@ -242,6 +244,8 @@ class GameScreen(Screen):
         kind = self.pellets.eat(self.player.cell)
         if kind is not None:
             self.score += self.points[kind]
+        if self.pellets.is_empty():
+            self.result = State.VICTORY
 
     def render(self, surface: pygame.Surface) -> None:
         """Draw the maze, the pac-gums, Pac-Man, the level and the score.
