@@ -1,4 +1,4 @@
-"""Game screen: draws the first level with its pac-gums and Pac-Man."""
+"""Game screen: the first level, with Pac-Man, pac-gums and score."""
 
 from pathlib import Path
 
@@ -17,7 +17,7 @@ from ...maze import (
 from ...parsing import Config
 from ..canvas import Color, draw_circle, draw_line, put_pixel
 from ..decor import resize_image
-from ..font import draw_text
+from ..font import draw_text, text_width
 from ..layout import maze_layout
 from ..state import State
 from .base import Screen
@@ -94,7 +94,8 @@ class GameScreen(Screen):
 
         Pac-Man starts on the free cell closest to the middle, with no
         pac-gum under him. His sprite is resized to one cell here, once,
-        because resize_image is slow.
+        because resize_image is slow. The score starts at 0; the points
+        of each kind of pac-gum come from the configuration.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -117,6 +118,11 @@ class GameScreen(Screen):
         )
         image = pygame.image.load(ASSETS / "pacman-right" / "2.png")
         self.pacman_sprite = resize_image(image, self.cell)
+        self.score = 0
+        self.points = {
+            "pacgum": config.points_per_pacgum,
+            "super": config.points_per_super_pacgum,
+        }
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
@@ -177,15 +183,24 @@ class GameScreen(Screen):
         return None
 
     def update(self, dt: float) -> None:
-        """Move Pac-Man for the time elapsed since the last frame.
+        """Move Pac-Man, then let him eat the pac-gum on his cell.
+
+        Pellets.eat removes the pac-gum, so it scores only once and is
+        no longer drawn.
 
         Args:
             dt: Time elapsed since the last frame, in seconds.
         """
         self.player.update(dt, self.maze)
+        kind = self.pellets.eat(self.player.cell)
+        if kind is not None:
+            self.score += self.points[kind]
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the maze, the pac-gums, Pac-Man and the level label.
+        """Draw the maze, the pac-gums, Pac-Man, the level and the score.
+
+        The score is aligned on the right edge, at the same distance as
+        the level label from the left edge.
 
         Args:
             surface: The surface to draw on.
@@ -201,6 +216,10 @@ class GameScreen(Screen):
             cx, cy = self.cell_center(x, y)
             draw_circle(surface, cx, cy, super_radius, SUPER_PACGUM_COLOR)
         draw_text(surface, MARGIN + 4, 10, "LEVEL 1", TEXT_COLOR, TEXT_SCALE)
+        score_text = f"SCORE {self.score}"
+        score_x = (surface.get_width() - MARGIN - 4 - text_width(score_text,
+                                                                 TEXT_SCALE))
+        draw_text(surface, score_x, 10, score_text, TEXT_COLOR, TEXT_SCALE)
         x, y = self.player.cell
         left = self.layout.left + x * self.cell
         top = self.layout.top + y * self.cell

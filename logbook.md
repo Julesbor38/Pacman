@@ -96,7 +96,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 30 | Score: pac-gum, super pac-gum, ghost | to confirm | To do | Easy | |
+| 30 | Score: pac-gum, super pac-gum, ghost | ajeloyan | In progress | Easy | pac-gum and super pac-gum done, points from the config; ghost points when ghosts exist |
 | 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py`; a file that is not a highscore file is never overwritten; scores capped at 9 999 999 |
 | 32 | Name entry: 10 characters max, alphanumeric and spaces | ajeloyan | Done | Medium | `ui/screens/end_screen.py` |
 
@@ -282,6 +282,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: `KEY_DIRECTIONS` in the game screen (arrows and WASD; ZQSD on AZERTY, since `event.key` is the physical key); `handle_event` sets `player.wanted`; `GameScreen.update` calls `player.update`.
 - Tested: `make lint` passes; `make run`: Pac-Man moves cell by cell, stops at walls, turns at crossings. Simulated key presses in the app: blocked keys do nothing, up and down move him, Escape returns to the menu.
 - Next step: eat the pac-gums and count the score.
+
+### 2026-12-05 — Eating pac-gums, score
+- Who: ajeloyan
+- Done: the game screen calls `Pellets.eat` on Pac-Man's cell after each move and adds `points_per_pacgum` or `points_per_super_pacgum` from the configuration; `SCORE` shown at the top right.
+- Tested: `make lint` passes. Two minutes of simulated random play: 54 of 127 pellets eaten (53 pac-gums, 1 super), score 580 = 53 x 10 + 50, eaten pellets no longer drawn.
+- Next step: smooth movement between cells, sprite facing the direction, restart the game when Start Game is chosen again.
 
 ## Open questions
 
