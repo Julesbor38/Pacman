@@ -10,7 +10,7 @@ Task split, agreed at the start after both of us shared our understanding of the
 - jbordelli: `config.json` parsing, maze and pac-gums on the game screen, ghost AI
 - ajeloyan: application window and interface, main menu, highscores and end screens, highscore saving
 - Shared: project setup, structure, MLX constraint review, cleanup
-- Player movement: planned for ajeloyan in the roadmap, but written by jbordelli with the assistant. Owner to confirm (#23).
+- Player movement: ajeloyan (decided on 2026-12-04; an earlier version by jbordelli was not kept).
 
 ## Status at a glance (2026-12-04)
 
@@ -124,7 +124,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 42 | README: sections required by the subject, AI usage declared | both | To do | Medium | |
+| 42 | README: sections required by the subject, AI usage declared | both | In progress | Medium | draft on 2026-12-05; AI section to check by both |
 | 43 | Acceptance test plan: features tested, bugs found and fixed | both | To do | Medium | |
 | 44 | Packaging script or spec at repo root, unlisted build on Itch.io or Steam | both | To do | Hard | needs a working game first |
 | 45 | In-package instructions: controls, options, configuration | both | To do | Easy | |
