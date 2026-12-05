@@ -157,6 +157,7 @@ class GameScreen(Screen):
         each time Start Game is chosen from the menu.
         """
         self.player = Player(start_cell(self.maze))
+        self.respawn()
         self.pellets: Pellets = create_pellets(
             self.maze, self.config.pacgum, self.config.seed,
             self.player.cell
@@ -164,7 +165,20 @@ class GameScreen(Screen):
         self.facing = Direction.RIGHT
         self.mouth_time = 0.0
         self.score = 0
+        self.lives = self.config.lives
         self.result: State | None = None
+
+    def respawn(self) -> None:
+        self.player = Player(start_cell(self.maze))
+        self.facing = Direction.RIGHT
+        self.mouth_time = 0.0
+
+    def lose_life(self) -> None:
+        self.lives -= 1
+        if self.lives == 0:
+            self.result = State.GAME_OVER
+        else:
+            self.respawn()
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
@@ -248,7 +262,7 @@ class GameScreen(Screen):
             self.result = State.VICTORY
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the maze, the pac-gums, Pac-Man, the level and the score.
+        """Draw the maze, the pac-gums, Pac-Man, the level, lives and the score.
 
         Pac-Man is drawn between his cell and the next one, using his
         direction and progress, so he glides instead of jumping. The
@@ -269,6 +283,9 @@ class GameScreen(Screen):
             cx, cy = self.cell_center(x, y)
             draw_circle(surface, cx, cy, super_radius, SUPER_PACGUM_COLOR)
         draw_text(surface, MARGIN + 4, 10, "LEVEL 1", TEXT_COLOR, TEXT_SCALE)
+        lives_text = f"LIVES {self.lives}"
+        lives_x = (surface.get_width() - text_width(lives_text, TEXT_SCALE)) // 2
+        draw_text(surface, lives_x, 10, lives_text, TEXT_COLOR, TEXT_SCALE)
         score_text = f"SCORE {self.score}"
         score_x = (surface.get_width() - MARGIN - 4 - text_width(score_text,
                                                                  TEXT_SCALE))
