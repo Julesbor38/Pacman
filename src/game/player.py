@@ -80,8 +80,11 @@ def start_cell(maze: list[list[int]]) -> Cell:
 class Player:
     """Pac-Man's position, direction and speed in the maze.
 
-    The player moves one whole cell at a time. The time spent is added
-    up in progress, and each full cell of progress is one step.
+    The player goes from cell centre to cell centre. The direction of
+    the next move is chosen on arrival at a centre, so while moving,
+    direction tells where he is going and progress how far he is: he
+    can be drawn between two cells. If direction is not None, the move
+    in that direction is always open.
 
     Attributes:
         cell: The (x, y) cell the player is on.
@@ -90,7 +93,8 @@ class Player:
         wanted: The last direction asked with the keyboard, or None. It
             is kept until it can be taken, so a turn asked before a
             crossing is done when the crossing is reached.
-        progress: Part of the next cell already travelled, from 0 to 1.
+        progress: Part of the way to the next cell already travelled,
+            from 0 (centre of cell) to 1 (centre of the next cell).
         speed: Cells per second. Each player has its own, so the level
             or the cheat mode can change it.
     """
@@ -104,35 +108,54 @@ class Player:
     def update(self, dt: float, maze: list[list[int]]) -> None:
         """Move the player for the time elapsed since the last frame.
 
-        One step is taken each time progress reaches a whole cell. The
-        rest is kept, so the speed stays exact over time. A while loop
-        is used so that a slow frame can take more than one step.
+        When standing still, the direction is chosen at once, so a key
+        press moves him on the next frame. Otherwise progress grows with
+        the speed, and each whole cell is one step; the rest is kept, so
+        the speed stays exact over time. A while loop lets a slow frame
+        take more than one step. When a wall stops him, progress goes
+        back to 0, so he is drawn at the centre of his cell.
 
         Args:
             dt: Time elapsed since the last frame, in seconds.
             maze: Wall codes of the maze, indexed maze[y][x].
         """
+        if self.direction is None:
+            self.choose_direction(maze)
+            if self.direction is None:
+                self.progress = 0.0
+                return
         self.progress += self.speed * dt
         while self.progress >= 1:
             self.progress -= 1
             self.step(maze)
+            if self.direction is None:
+                self.progress = 0.0
+                return
 
     def step(self, maze: list[list[int]]) -> None:
-        """Move the player by one cell, if a wall does not block him.
+        """Arrive at the next cell, then choose the next direction.
+
+        Args:
+            maze: Wall codes of the maze, indexed maze[y][x].
+        """
+        if self.direction is not None:
+            dx, dy = self.direction.value
+            self.cell = (self.cell[0] + dx, self.cell[1] + dy)
+        self.choose_direction(maze)
+
+    def choose_direction(self, maze: list[list[int]]) -> None:
+        """Choose where to go from the centre of the current cell.
 
         The wanted direction is taken if it is open; otherwise the
-        player goes on straight. In front of a wall he stops (direction
-        becomes None), but wanted is kept for later.
+        player goes on straight if he can. In front of a wall he stops
+        (direction becomes None), but wanted is kept for later, so a
+        turn asked early is taken at the next crossing.
 
         Args:
             maze: Wall codes of the maze, indexed maze[y][x].
         """
         if self.wanted is not None and can_move(maze, self.cell, self.wanted):
             self.direction = self.wanted
-        if self.direction is None:
-            return
-        if not can_move(maze, self.cell, self.direction):
+        elif (self.direction is not None
+              and not can_move(maze, self.cell, self.direction)):
             self.direction = None
-            return
-        dx, dy = self.direction.value
-        self.cell = (self.cell[0] + dx, self.cell[1] + dy)

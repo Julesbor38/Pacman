@@ -250,7 +250,9 @@ class GameScreen(Screen):
     def render(self, surface: pygame.Surface) -> None:
         """Draw the maze, the pac-gums, Pac-Man, the level and the score.
 
-        The score is aligned on the right edge, at the same distance as
+        Pac-Man is drawn between his cell and the next one, using his
+        direction and progress, so he glides instead of jumping. The
+        score is aligned on the right edge, at the same distance as
         the level label from the left edge.
 
         Args:
@@ -272,8 +274,12 @@ class GameScreen(Screen):
                                                                  TEXT_SCALE))
         draw_text(surface, score_x, 10, score_text, TEXT_COLOR, TEXT_SCALE)
         x, y = self.player.cell
-        left = self.layout.left + x * self.cell
-        top = self.layout.top + y * self.cell
+        dx, dy = (0, 0)
+        if self.player.direction is not None:
+            dx, dy = self.player.direction.value
+        shift = self.player.progress * self.cell
+        left = self.layout.left + x * self.cell + round(dx * shift)
+        top = self.layout.top + y * self.cell + round(dy * shift)
         step = int(self.mouth_time * MOUTH_SPEED) % len(MOUTH_CYCLE)
         frame = self.pacman_sprites[self.facing][MOUTH_CYCLE[step]]
         surface.blit(frame, (left, top))

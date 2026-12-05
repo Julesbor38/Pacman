@@ -80,7 +80,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 23 | Player movement and wall collisions | ajeloyan | Done | Medium | `game/player.py`: `Direction`, `can_move` (wall check), `start_cell` (free cell closest to the middle), `Player` with `update`/`step`; Pac-Man drawn and steered with arrows or WASD, cell by cell |
-| 24 | Smooth movement (interpolation between cells) | ajeloyan | To do | Hard | current version moves cell by cell |
+| 24 | Smooth movement (interpolation between cells) | ajeloyan | Done | Hard | drawn between cells with `direction` and `progress` |
 | 25 | Death, lost life, respawn | to confirm | To do | Medium | |
 
 ### Phase 6 — Ghosts
@@ -308,6 +308,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Blocked and solved: after a win, Start Game went straight back to the victory screen with a score of 0, because `result` was reset in `__init__` and not in `start()`. Rule kept: everything that changes during a game is reset in `start()`.
 - Tested: `make lint` passes. Two full games played by a simulated player through the real keys and loop: victory after 51 s with 1430 points (123 x 10 + 4 x 50), name entered and saved to the highscore file, new game starts normally, second victory.
 - Next step: smooth movement between cells.
+
+### 2026-12-05 — Smooth movement
+- Who: ajeloyan
+- Done: `Player.step` now arrives at the next cell, then `choose_direction` picks the next move at once (wanted if open, else straight on, else stop). While moving, `direction` and `progress` say where Pac-Man is between two cells, and the game screen draws him there. Standing still, a key press starts him on the next frame; stopped by a wall, he is drawn at the centre of his cell.
+- Tested: `make lint` passes; `make run`. 6000 frames of random keys on 21 x 15, 15 x 15 and 101 x 101: `direction` is always open (never drawn into a wall), no move through a wall or into the pillar, at most 0.1 cell per frame at 6 cells per second (no jump); starts on the first frame after a key; stops centred at a wall.
+- Next step: ghosts, lives, HUD, timer, levels, pause (to split with jbordelli).
 
 ## Open questions
 
