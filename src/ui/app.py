@@ -43,13 +43,14 @@ class App:
         pygame.display.init()
         self.highscores = Highscores(config.highscore_filename)
         self.highscores.load()
+        self.game = GameScreen(config, width, height)
         self.screens: dict[State, Screen] = {
             State.MENU: MainMenu(),
             State.INSTRUCTIONS: InstructionsScreen(config),
             State.HIGHSCORES: HighscoresScreen(self.highscores),
             State.GAME_OVER: EndScreen(self.highscores, won=False),
             State.VICTORY: EndScreen(self.highscores, won=True),
-            State.PLAYING: GameScreen(config, width, height),
+            State.PLAYING: self.game,
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
@@ -61,7 +62,9 @@ class App:
 
         Closing the window stops the app. When the
         current screen returns a new state, switch to it if its screen
-        exists, or stop the app if the state is EXIT.
+        exists, or stop the app if the state is EXIT. Going from the menu
+        to the game starts a new game; coming back to the game from
+        another screen (the pause, later) goes on with the same one.
         """
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -71,6 +74,9 @@ class App:
                 if next_state == State.EXIT:
                     self.running = False
                 elif next_state in self.screens:
+                    if (next_state == State.PLAYING
+                            and self.state == State.MENU):
+                        self.game.start()
                     self.state = next_state
 
     def render(self) -> None:

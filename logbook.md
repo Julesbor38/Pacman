@@ -296,6 +296,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes; `make run`. Simulated: faces right at the start, up then down after the keys, all 4 mouth steps played, mouth frozen and facing kept when stopped by a wall.
 - Next step: start a new game each time Start Game is chosen.
 
+### 2026-12-05 — New game at each Start Game
+- Who: ajeloyan
+- Done: `GameScreen.start()` resets Pac-Man, the pac-gums, the score, the facing and the mouth animation; `__init__` keeps only what does not change (maze, its surface, sprites, points) and calls `start()`. `App` keeps the game screen in `self.game` (typed `GameScreen`, so mypy knows `start`) and calls `start()` only when going from the menu to the game, so that coming back from the pause will not restart.
+- Tested: `make lint` passes. Simulated: after some play (score 30, 3 pac-gums eaten), Escape then Start Game gives score 0, Pac-Man back in the middle facing right, 127 / 127 pac-gums. The maze is the same, as the subject asks for the first level (fixed seed).
+- Next step: win the level when every pac-gum is eaten, and show the victory screen.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.

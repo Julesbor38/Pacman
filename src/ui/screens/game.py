@@ -105,7 +105,7 @@ def load_pacman_sprites(cell: int) -> dict[Direction, list[pygame.Surface]]:
         for number in (1, 2, 3):
             image = pygame.image.load(folder / f"{number}.png")
             frames.append(resize_image(image, cell))
-            sprites[direction] = frames
+        sprites[direction] = frames
     return sprites
 
 
@@ -119,11 +119,11 @@ class GameScreen(Screen):
         the maze is as big as the window allows and centered below the
         HUD, whatever the level size in the configuration.
 
-        Pac-Man starts on the free cell closest to the middle, with no
-        pac-gum under him, facing right. His sprites are resized to one
-        cell here, once, because resize_image is slow. The score starts
-        at 0; the points of each kind of pac-gum come from the
-        configuration.
+        Only what stays the same from one game to the next is built
+        here: the maze (the first level always uses the configuration
+        seed), its surface, Pac-Man's sprites (resized once, because
+        resize_image is slow) and the points of each kind of pac-gum.
+        The game itself is set up by start(), called at the end.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -134,24 +134,36 @@ class GameScreen(Screen):
             MazeError: If the maze generator fails.
         """
         level = config.levels[0]
+        self.config = config
         self.maze = make_maze(level["width"], level["height"], config.seed)
         self.layout = maze_layout(len(self.maze[0]), len(self.maze),
                                   width, height,
                                   HUD_HEIGHT, MARGIN)
         self.cell = self.layout.cell
         self.maze_surface = self.build_maze_surface()
-        self.player = Player(start_cell(self.maze))
-        self.pellets: Pellets = create_pellets(
-            self.maze, config.pacgum, config.seed, self.player.cell
-        )
         self.pacman_sprites = load_pacman_sprites(self.cell)
-        self.facing = Direction.RIGHT
-        self.mouth_time = 0.0
-        self.score = 0
         self.points = {
             "pacgum": config.points_per_pacgum,
             "super": config.points_per_super_pacgum,
         }
+        self.start()
+
+    def start(self) -> None:
+        """Set up a new game on the same maze.
+
+        Pac-Man goes back to the free cell closest to the middle, facing
+        right, every pac-gum is put back (none under Pac-Man), and the
+        score goes back to 0. App calls it each time Start Game is
+        chosen from the menu.
+        """
+        self.player = Player(start_cell(self.maze))
+        self.pellets: Pellets = create_pellets(
+            self.maze, self.config.pacgum, self.config.seed,
+            self.player.cell
+        )
+        self.facing = Direction.RIGHT
+        self.mouth_time = 0.0
+        self.score = 0
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
