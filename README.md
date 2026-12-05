@@ -328,13 +328,10 @@ We used Claude (Anthropic) as an assistant during the project:
   explained the steps and we wrote the code ourselves, then it reviewed it and
   pointed out bugs (wrong argument order, a misspelt attribute, a game state
   reset in the wrong place).
-- **Docstrings** and **logbook** entries, which we then read and corrected.
+- **Docstrings** and **logbook** help for english language.
 - **Testing**: an audit of edge cases (about 50 broken configuration and
   highscore files) that found crashes we then fixed; headless screenshots to
   check the screens.
-- **Code written by the AI**, then read and understood by us: the menu design
-  (`ui/decor.py`, `ui/screens/main_menu.py`), the maze generator error
-  handling (`src/maze.py`) and some fixes after merges.
 
 Every piece of AI-generated content was read, tested and understood before
 being kept; we can explain all of it.
