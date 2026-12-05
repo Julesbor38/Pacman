@@ -69,8 +69,8 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 18 | Show the level number over the maze | jbordelli | Done (not pushed) | Easy | label is hard-coded to "LEVEL 1" |
 | 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done | Medium | `game/pellets.py`, seeded, `pacgum` in config |
 | 20 | Win the level when all pac-gums are eaten | ajeloyan | Done | Easy | one level for now, so winning it shows the victory screen; with 10 levels it will go to the next one |
-| 21 | HUD: score, lives, time left | both | Done | Easy | lives as icons (logic by jbordelli), time bar and HUD layout by ajeloyan |
-| 22 | Decide what happens when the timer runs out | ajeloyan | Done | Easy | a life is lost and the timer restarts; game over at 0 lives |
+| 21 | HUD: score, lives, time left | to confirm | To do | Easy | uses the bitmap font |
+| 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
 | 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
 | 53 | Handle maze generator failure | ajeloyan | Done | Easy | `MazeError` in `maze.py`, clear message in `pac-man.py`, no traceback |
 | 55 | Window size defined once, passed to the game screen | ajeloyan | Done | Easy | `WINDOW_WIDTH`, `WINDOW_HEIGHT` in `ui/app.py`; the menus do not scale with the window yet |
@@ -87,10 +87,14 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 26 | Ghost AI, four personalities | jbordelli | To check | Hard | logic written, not in the repository yet |
-| 27 | Draw ghosts, with chase, frightened and eaten modes | jbordelli | To do | Medium | sprites in `ui/assets/ghosts/` |
-| 28 | Collisions between player and ghosts | both | To do | Medium | |
-| 29 | BFS pathing around walls | jbordelli | To do | Hard | optional, the limit is documented |
+| 26 | Ghost AI: Blinky to Pac-Man, Pinky four cells ahead, Inky mirrors Blinky through the pivot, Clyde shy near Pac-Man | jbordelli | Done (not pushed) | Hard | `game/ghost.py` (abstract `Ghost`, four subclasses), `game/pathfinding.py`; Clyde's rule to confirm |
+| 27 | Draw ghosts, with chase, frightened and eaten modes | ajeloyan (display) | In progress | Medium | display prototype in the local `game.py` for testing, not pushed; sprites in `ui/assets/ghosts/`; frightened mode not written |
+| 28 | Collisions between player and ghosts | both | To do | Medium | will call `lose_life()`; compare positions with decimals (`cell + direction × progress`), not cells only |
+| 29 | BFS pathing around walls | jbordelli | Done (not pushed) | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
+| 57 | Ghosts start in the four corners | jbordelli | Done (not pushed) | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
+| 58 | Ghosts never stop | jbordelli | Done (not pushed) | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
+| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Done (not pushed) | Medium | `orbit_cell`: the four cells 4 away, one per second (`ORBIT_STEP`); Blinky does not orbit; values to tune in play |
+| 60 | Ghost modes: chase, frightened, eaten | jbordelli | To do | Medium | `GhostMode` enum to add in `ghost.py`, with `is_dangerous()` for collisions |
 
 ### Phase 7 — Score and highscores
 
@@ -163,6 +167,15 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 2026-12-04 | Fixed window size (800 x 600), not in the configuration | the maze adapts to the level size; to state in the README |
 | 2026-12-04 | Seed starts at 1 | the generator treats 0 as "random", so the first level would change at each launch |
 | 2026-12-04 | ajeloyan writes the player movement | avoid two versions of the player |
+| 2026-12-05 | Ghost logic in `game/ghost.py` as an abstract `Ghost` base class; `player.py` left unchanged | Pac-Man's movement already works and belongs to ajeloyan |
+| 2026-12-05 | Ghosts have their own copy of the movement loop, the same as Pac-Man's | keeps Pac-Man untouched; a shared base can come later if both agree |
+| 2026-12-05 | Pinky aims four cells ahead of Pac-Man in the direction of his last move (`pacman_facing`) | same as the original game; the target stays when a wall blocks Pac-Man |
+| 2026-12-05 | Pac-Man is still when `direction` is `None`; the ghosts then circle him, one of four cells 4 away per second | ghosts keep moving instead of waiting on their target |
+| 2026-12-05 | Blinky never circles: he goes straight for Pac-Man | otherwise a player who stays still could never be caught |
+| 2026-12-05 | Clyde chases Pac-Man beyond 8 cells, and goes to the bottom-left corner when closer | rule of the original game; to confirm with the team |
+| 2026-12-05 | Ghosts start in the four corners, no ghost house yet | the ghost house is not written; corners are a first rule |
+| 2026-12-05 | Ghosts never reverse unless they are in a dead end | same as the original game |
+| Open | Ghost modes: `GhostMode` (CHASE, FRIGHTENED, EATEN) before collisions | needed for frightened ghosts and eaten ghosts |
 | Open | Pause key: P or Escape | the instructions say Escape, but Escape returns to the menu in the game screen |
 
 ## Blocked and solved
@@ -187,6 +200,11 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 - Setting `highscore_filename` to the config file's own name overwrote the config with the scores. Fixed with `can_save` in `Highscores`.
 - Tracebacks on a config with very deep JSON nesting or a 5000-digit number, and the game failing to start with the same content in the highscore file or a null byte in its name. Fixed by catching `ValueError` and `RecursionError`.
 - The game failed to start when launched from another folder: the menu sprite path was relative to the current folder. Now built from `__file__`.
+- Ghosts stopped on their target: `first_step` returns `None` when start equals goal, so they stood still in play. Fixed by `keep_moving`, which takes the nearest open neighbour.
+- With Pac-Man stuck against a wall, the ghosts went to his four-cell target and stayed there. Fixed by circling him while he is still.
+- Two competing versions of the ghost base were written (an `Entity` base, then a `Ghost` base). The workspace was reset to `origin/main` and the unpublished files were deleted. Lesson: check `git status` and `origin/main` before writing code on top of an earlier session.
+- `git diff` does not show untracked files: a new file needs `git add -N` to appear.
+- `make lint` fails on `origin/main` because of two long lines in `game.py` (display code, not ghost code).
 
 ## Session log
 
@@ -327,18 +345,12 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes; `config.json` loads without warnings; partial config, two levels, empty and garbage level lists, binary file give the expected warnings and values; the 42 trapped configs of the audit still start the game with no traceback.
 - Next step: move the logbook to a project management folder, check the AI section of the README with jbordelli.
 
-### 2026-12-06 — Level time limit
-- Who: ajeloyan (lives, `respawn` and `lose_life` by jbordelli)
-- Done: `time_left` restarts at `level_max_time` in `respawn`; `update` counts it down first and calls `lose_life` at 0. Time shown next to the level in the HUD, rounded up so 0 is never shown while time is left. Removed the duplicated player set-up from `start`, now done by `respawn`.
-- Decided: when the time runs out, Pac-Man loses a life and the timer restarts; the pac-gums eaten stay eaten; game over at 0 lives (the subject leaves this choice to us).
-- Tested: `make lint` passes. With a 10 s limit and no move: a life lost at 10, 20 and 30 s, then the game over screen with the score.
-- Next step: nicer HUD (lives as Pac-Man icons, time bar), then the pause menu while jbordelli finishes the ghosts.
-
-### 2026-12-06 — HUD with life icons and a time bar
-- Who: ajeloyan
-- Done: `fill_rect` in `ui/canvas.py`; the HUD moves to `draw_hud`, `draw_lives`, `time_color` and `draw_timer` in the game screen. Lives are Pac-Man icons (`1.png`, 26 px) up to 3, then one icon and "X4", "X10"... Time is a 160 px bar that empties, with the time as minutes:seconds; white, then yellow below a third of the level time, red in the last 10 seconds.
-- Tested: `make lint` passes. Rendered with 3, 4 and 10 lives, 90 s and 600 s levels, "LEVEL 10" width and a 7-digit score: at least 13 px between every part. With 4 or 5 icons the lives ran into the bar, hence the limit of 3.
-- Next step: merge jbordelli's ghosts (`game/ghost.py`, `game/pathfinding.py`) and put them in the game.
+### 2026-12-05 — Ghost logic
+- Who: jbordelli (with the assistant)
+- Done: `game/pathfinding.py`: `distance_squared`, `nearest_free` (brings a cell back inside the maze and off the pillar), `ahead` (a cell n steps in front of an entity), `first_step` (breadth-first search, returns the first move of a shortest path, reverse avoided first). `game/ghost.py`: abstract `Ghost` base with its own movement loop, `aim()` (Pac-Man's cell and facing, Blinky's cell, whether Pac-Man moves), `Blinky`, `Pinky`, `Inky`, `Clyde`, `GHOST_CLASSES`, `GHOST_KINDS` and `corner_spawn_cells`. A display prototype exists in the local `game.py`, for testing only; it is not pushed.
+- Tested (headless; `make lint` passes): 300 random pairs of cells, the first move always shortens the shortest path; the four ghosts start in the four corners, never on the pillar; each ghost reaches its own target without crossing a wall; 20 seconds with Pac-Man still: no ghost stopped, each visited dozens of cells; the base class cannot be instantiated; 10 seconds of game with four ghosts run without error.
+- Not tested: a real window (`make run`), collisions (not written), frightened mode (not written), Clyde's rule in real play.
+- Next step: decide what to push (the two ghost files only, not the display); collisions with decimal positions; `GhostMode`.
 
 ## Open questions
 
@@ -347,6 +359,10 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - **Pause key**: P or Escape. Escape currently returns to the menu from the game screen.
 - **`transform.scale`**: not used; `scale_image` in `decor.py` enlarges sprites pixel by pixel. To reuse for the player and ghost sprites.
 - **Timer at zero**: lose a life and restart the level, or another rule.
+- **Clyde's rule** (beyond 8 cells he chases, closer he goes to the bottom-left corner): to confirm with the team.
+- **Ghost house**: not written yet. The corner spawns are a first rule.
+- **Collision method**: compare decimal positions (`cell + direction × progress`), not only cells, so two ghosts crossing a corridor are caught too.
+- **Orbit values**: radius 4 and one cell per second (`ORBIT_RADIUS`, `ORBIT_STEP`), to tune in play.
 
 ## Notes
 
