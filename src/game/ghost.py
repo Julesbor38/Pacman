@@ -188,7 +188,7 @@ class Ghost(ABC):
         """Return the speed for the current mode, in cells per second.
 
         Returns:
-            The normal speed, slower when frightened, faster when eaten.
+            The normal speed, slower when frightened.
         """
         if self.mode == GhostMode.FRIGHTENED:
             return self.speed * FRIGHTENED_SPEED_RATIO
