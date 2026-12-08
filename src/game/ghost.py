@@ -35,9 +35,10 @@ ORBIT_OFFSETS = (
 
 FRIGHTENED_TIME = 10.0
 
-FRIGHTENED_SPEED_RATIO = 0.4
+FRIGHTENED_SPEED_RATIO = 0.7
 
 EATEN_TIME = 10.0
+
 
 class GhostMode(Enum):
     CHASE = "chase"
@@ -130,7 +131,6 @@ class Ghost(ABC):
         """Return True when the ghost can hurt Pac-Man."""
         return self.mode == GhostMode.CHASE
 
-
     def frighten(self, duration: float = FRIGHTENED_TIME) -> None:
         """Make the ghost frightened for duration seconds, unless eaten.
 
@@ -143,7 +143,6 @@ class Ghost(ABC):
         self.mode = GhostMode.FRIGHTENED
         self.frightened_left = duration
 
-
     def eaten(self) -> None:
         """Send the ghost back to its start after Pac-Man ate it."""
         self.mode = GhostMode.EATEN
@@ -152,7 +151,30 @@ class Ghost(ABC):
         self.direction = None
         self.progress = 0.0
         self._offset = None
-    
+
+    def is_ready(self) -> bool:
+        """Return True when a hidden ghost is due to come back.
+
+        Returns:
+            True while the ghost is eaten and its hiding time is over.
+        """
+        return self.mode == GhostMode.EATEN and self.eaten_left <= 0
+
+    def revive(self, frightened_left: float) -> None:
+        """Bring a hidden ghost back on its start cell.
+
+        If the level's frightened mode is still running, the ghost comes
+        back frightened for the time left; otherwise it chases again.
+
+        Args:
+            frightened_left: Seconds of frightened mode still running,
+                0 when it is over.
+        """
+        if frightened_left > 0:
+            self.mode = GhostMode.FRIGHTENED
+            self.frightened_left = frightened_left
+        else:
+            self.mode = GhostMode.CHASE
 
     def is_visible(self) -> bool:
         """Return True when the ghost should be drawn.
@@ -162,7 +184,6 @@ class Ghost(ABC):
         """
         return self.mode != GhostMode.EATEN
 
-
     def current_speed(self) -> float:
         """Return the speed for the current mode, in cells per second.
 
@@ -171,8 +192,7 @@ class Ghost(ABC):
         """
         if self.mode == GhostMode.FRIGHTENED:
             return self.speed * FRIGHTENED_SPEED_RATIO
-        return self.speed 
-
+        return self.speed
 
     def flee_cell(self, maze: list[list[int]]) -> Cell:
         """Return the corner farthest from Pac-Man, to flee to.
@@ -187,8 +207,9 @@ class Ghost(ABC):
                    key=lambda corner: distance_squared(corner,
                                                        self.pacman_cell))
 
-
-    def touches(self, pacman_cell: Cell, pacman_direction: Direction | None, pacman_progress: float) -> bool:
+    def touches(self, pacman_cell: Cell,
+                pacman_direction: Direction | None,
+                pacman_progress: float) -> bool:
 
         """Return True when this ghost met Pac-Man since the last call.
 
@@ -201,18 +222,18 @@ class Ghost(ABC):
             pacman_cell: The (x, y) cell Pac-Man is on.
             pacman_direction: Where Pac-Man moves, or None.
             pacman_progress: Pac-Man's progress to the next cell, 0 to 1.
-                    
-        Returns:
 
+        Returns:
             True when the two characters came within CATCH_DISTANCE."""
-    
-        ghost_x, ghost_y = position_of(self.cell, self.direction, self.progress)
-        pac_x, pac_y = position_of(pacman_cell, pacman_direction, pacman_progress)
+
+        ghost_x, ghost_y = position_of(self.cell, self.direction,
+                                       self.progress)
+        pac_x, pac_y = position_of(pacman_cell, pacman_direction,
+                                   pacman_progress)
         offset = (ghost_x - pac_x, ghost_y - pac_y)
         previous = self._offset if self._offset is not None else offset
         self._offset = offset
         return distance_to_origin(previous, offset) <= CATCH_DISTANCE
-    
 
     @abstractmethod
     def target_cell(self, maze: list[list[int]]) -> Cell:
@@ -277,8 +298,6 @@ class Ghost(ABC):
             self.still_time += dt
         if self.mode == GhostMode.EATEN:
             self.eaten_left -= dt
-            if self.eaten_left <= 0:
-                self.mode = GhostMode.CHASE
             return
         if self.mode == GhostMode.FRIGHTENED:
             self.frightened_left -= dt
@@ -289,7 +308,7 @@ class Ghost(ABC):
             if self.direction is None:
                 self.progress = 0.0
                 return
-        self.progress += self.speed * dt
+        self.progress += self.current_speed() * dt
         while self.progress >= 1:
             self.progress -= 1
             self.step(maze)

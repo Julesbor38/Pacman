@@ -6,6 +6,7 @@ from pathlib import Path
 import pygame
 
 from ...game.ghost import (
+    FRIGHTENED_TIME,
     GHOST_CLASSES,
     GHOST_KINDS,
     GhostMode,
@@ -216,6 +217,7 @@ class GameScreen(Screen):
         self.facing = Direction.RIGHT
         self.mouth_time = 0.0
         self.time_left = float(self.config.level_max_time)
+        self.frightened_left = 0.0
         self.ghosts = [
             ghost_class(cell)
             for ghost_class, cell in zip(GHOST_CLASSES, self.ghost_spawns)
@@ -315,17 +317,21 @@ class GameScreen(Screen):
         if self.player.direction is not None:
             self.facing = self.player.direction
             self.mouth_time += dt
+            self.frightened_left = max(0.0, self.frightened_left - dt)
         kind = self.pellets.eat(self.player.cell)
         if kind is not None:
             self.score += self.points[kind]
         if kind == "super":
+            self.frightened_left = FRIGHTENED_TIME
             for ghost in self.ghosts:
-                ghost.frighten()
+                ghost.frighten(self.frightened_left)
         blinky_cell = next(
             (ghost.cell for ghost in self.ghosts if ghost.kind == "blinky"),
             self.player.cell,
         )
         for ghost in self.ghosts:
+            if ghost.is_ready():
+                ghost.revive(self.frightened_left)
             ghost.aim(self.player.cell, self.facing, blinky_cell,
                       self.player.direction is not None)
             ghost.update(dt, self.maze)
