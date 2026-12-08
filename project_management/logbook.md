@@ -88,19 +88,19 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 26 | Ghost AI: Blinky to Pac-Man, Pinky four cells ahead, Inky mirrors Blinky through the pivot, Clyde shy near Pac-Man | jbordelli | Done (not pushed) | Hard | `game/ghost.py` (abstract `Ghost`, four subclasses), `game/pathfinding.py`; Clyde's rule to confirm |
-| 27 | Draw ghosts, with chase, frightened and eaten modes | ajeloyan (display) | In progress | Medium | display prototype in the local `game.py` for testing, not pushed; sprites in `ui/assets/ghosts/`; frightened mode not written |
-| 28 | Collisions between player and ghosts | both | To do | Medium | will call `lose_life()`; compare positions with decimals (`cell + direction × progress`), not cells only |
+| 27 | Draw ghosts, with chase, frightened and eaten modes | ajeloyan (display) | Done (not pushed) | Medium | ghosts drawn in the local `game.py`: blue sprite when frightened, hidden when eaten; display to agree with ajeloyan before pushing |
+| 28 | Collisions between player and ghosts | both | Done (not pushed) | Medium | `touches()` in `game/ghost.py` and `game/collision.py`; `lose_life()` when a chasing ghost touches Pac-Man |
 | 29 | BFS pathing around walls | jbordelli | Done (not pushed) | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
 | 57 | Ghosts start in the four corners | jbordelli | Done (not pushed) | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
 | 58 | Ghosts never stop | jbordelli | Done (not pushed) | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
 | 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Done (not pushed) | Medium | `orbit_cell`: the four cells 4 away, one per second (`ORBIT_STEP`); Blinky does not orbit; values to tune in play |
-| 60 | Ghost modes: chase, frightened, eaten | jbordelli | To do | Medium | `GhostMode` enum to add in `ghost.py`, with `is_dangerous()` for collisions |
+| 60 | Ghost modes: chase, frightened, eaten | jbordelli | Done (not pushed) | Medium | frightened 6 s at half speed, fleeing to the farthest corner; eaten ghost hidden 10 s on its corner, then chasing again |
 
 ### Phase 7 — Score and highscores
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 30 | Score: pac-gum, super pac-gum, ghost | ajeloyan | In progress | Easy | pac-gum and super pac-gum done, points from the config; ghost points when ghosts exist |
+| 30 | Score: pac-gum, super pac-gum, ghost | ajeloyan | In progress | Easy | pac-gum and super pac-gum done, points from the config; ghost points done (not pushed): `points_per_ghost` for each frightened ghost eaten |
 | 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py`; a file that is not a highscore file is never overwritten; scores capped at 9 999 999 |
 | 32 | Name entry: 10 characters max, alphanumeric and spaces | ajeloyan | Done | Medium | `ui/screens/end_screen.py` |
 
@@ -175,7 +175,12 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 2026-12-05 | Clyde chases Pac-Man beyond 8 cells, and goes to the bottom-left corner when closer | rule of the original game; to confirm with the team |
 | 2026-12-05 | Ghosts start in the four corners, no ghost house yet | the ghost house is not written; corners are a first rule |
 | 2026-12-05 | Ghosts never reverse unless they are in a dead end | same as the original game |
-| Open | Ghost modes: `GhostMode` (CHASE, FRIGHTENED, EATEN) before collisions | needed for frightened ghosts and eaten ghosts |
+| 2026-12-05 | `GhostMode` with CHASE, FRIGHTENED and EATEN; only CHASE is dangerous | one rule for collisions: a frightened or eaten ghost does not cost a life |
+| 2026-12-05 | Collision measured on the path of the frame, with `CATCH_DISTANCE` = 0.5 cell | a long frame could otherwise skip a crossing in a corridor |
+| 2026-12-08 | Super pac-gum: all ghosts frightened for 6 s (`FRIGHTENED_TIME`), at half speed, fleeing to the farthest corner | simple escape rule; the durations are constants for now |
+| 2026-12-08 | Eaten ghost hidden for 10 s on its start corner (`EATEN_TIME`), then chasing again; worth `points_per_ghost` | replaces the run back home, which let eaten ghosts catch Pac-Man again quickly |
+| Open | Durations of frightened and eaten modes as config keys | constants in `ghost.py`; needs a change in `parsing.py` |
+| Open | Super pac-gums sit in the corners where the ghosts start | a ghost still in its corner when Pac-Man arrives: eaten if frightened, lost life if chasing; to check with the team |
 | Open | Pause key: P or Escape | the instructions say Escape, but Escape returns to the menu in the game screen |
 
 ## Blocked and solved
@@ -205,6 +210,8 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 - Two competing versions of the ghost base were written (an `Entity` base, then a `Ghost` base). The workspace was reset to `origin/main` and the unpublished files were deleted. Lesson: check `git status` and `origin/main` before writing code on top of an earlier session.
 - `git diff` does not show untracked files: a new file needs `git add -N` to appear.
 - `make lint` fails on `origin/main` because of two long lines in `game.py` (display code, not ghost code).
+- Frightened ghosts kept their normal sprite: the render used `ghost.kind`. Fixed by choosing the sprite from the mode.
+- `frighten()` parameter misspelt (`durantion`): the first super pac-gum would raise `NameError`. Fixed.
 
 ## Session log
 
@@ -345,12 +352,51 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: `make lint` passes; `config.json` loads without warnings; partial config, two levels, empty and garbage level lists, binary file give the expected warnings and values; the 42 trapped configs of the audit still start the game with no traceback.
 - Next step: move the logbook to a project management folder, check the AI section of the README with jbordelli.
 
-### 2026-12-05 — Ghost logic
+### 2026-12-05 — Ghost movement, greedy version
 - Who: jbordelli (with the assistant)
-- Done: `game/pathfinding.py`: `distance_squared`, `nearest_free` (brings a cell back inside the maze and off the pillar), `ahead` (a cell n steps in front of an entity), `first_step` (breadth-first search, returns the first move of a shortest path, reverse avoided first). `game/ghost.py`: abstract `Ghost` base with its own movement loop, `aim()` (Pac-Man's cell and facing, Blinky's cell, whether Pac-Man moves), `Blinky`, `Pinky`, `Inky`, `Clyde`, `GHOST_CLASSES`, `GHOST_KINDS` and `corner_spawn_cells`. A display prototype exists in the local `game.py`, for testing only; it is not pushed.
-- Tested (headless; `make lint` passes): 300 random pairs of cells, the first move always shortens the shortest path; the four ghosts start in the four corners, never on the pillar; each ghost reaches its own target without crossing a wall; 20 seconds with Pac-Man still: no ghost stopped, each visited dozens of cells; the base class cannot be instantiated; 10 seconds of game with four ghosts run without error.
-- Not tested: a real window (`make run`), collisions (not written), frightened mode (not written), Clyde's rule in real play.
-- Next step: decide what to push (the two ghost files only, not the display); collisions with decimal positions; `GhostMode`.
+- Done: ghosts move cell by cell towards a target, taking the closest open neighbour.
+- Tested: two of four fixed targets never reached (the greedy choice loops).
+- Next step: shortest path.
+
+### 2026-12-05 — Shared base attempt (reverted)
+- Who: jbordelli (with the assistant)
+- Done: tried one movement base for Pac-Man and the ghosts.
+- Decided: Pac-Man's movement stays as ajeloyan wrote it; the ghosts get their own base.
+- Blocked and solved: local work out of sync with GitHub; reset to `origin/main`, unpublished files removed.
+
+### 2026-12-05 — Shortest path and targets
+- Who: jbordelli (with the assistant)
+- Done: `game/pathfinding.py` (BFS, `nearest_free`, `ahead`); `game/ghost.py` with Blinky, Pinky, Inky and Clyde and their targets.
+- Decided: Pinky uses Pac-Man's last move direction; Clyde's rule to confirm with the team.
+- Tested: 300 random cell pairs, the first move always shortens the path; each target checked.
+- Next step: corner spawns, ghosts that never stop.
+
+### 2026-12-05 — Display prototype (not pushed)
+- Who: jbordelli (with the assistant)
+- Done: ghosts shown in the local `game.py`, to check the logic on the maze.
+- Decided: the display belongs to ajeloyan; not pushed.
+- Tested: 10 seconds of game with four ghosts, no error.
+
+### 2026-12-05 — Corners, no stopping, orbit
+- Who: jbordelli (with the assistant)
+- Done: ghosts start in the four corners and never stop; when Pac-Man is still, they circle him (Blinky excepted).
+- Blocked and solved: ghosts froze on their target; fixed by taking the nearest open neighbour.
+- Tested: 20 seconds with Pac-Man still, no ghost stopped.
+- Next step: collisions.
+
+### 2026-12-05 — Collision logic
+- Who: jbordelli (with the assistant)
+- Done: `game/collision.py`, `GhostMode`, `touches()` and `is_caught()` in `game/ghost.py`.
+- Decided: contact is checked on the path of each frame; only CHASE is dangerous.
+- Tested: head-on crossing, distant ghost, frightened and chasing ghost on contact.
+- Next step: frightened and eaten behaviour; `lose_life()` call in the game screen (display).
+
+### 2026-12-08 — Ghost modes and display
+- Who: jbordelli (with the assistant)
+- Done: ghosts drawn on the game screen; `lose_life()` on contact with a chasing ghost; super pac-gum makes the ghosts frightened (blue, half speed, fleeing to a corner) for 6 s; eaten ghosts hidden for 10 s on their corner, then chasing again; `points_per_ghost` for each frightened ghost eaten.
+- Decided: see the 2026-12-08 decisions.
+- Tested: headless: super pac-gum gives four frightened ghosts; back to chase after 6 s; eaten ghost hidden at 9 s, visible again at 11 s; score +200 and lives unchanged when a frightened ghost is eaten.
+- Next step: decide what to push (`ghost.py`, `collision.py`, the display with ajeloyan); durations in config.
 
 ## Open questions
 
@@ -374,4 +420,4 @@ See the roadmap above. Priorities for the next session:
 1. Player movement and wall collisions (#23).
 2. Wire the win and lose flow (#20, #34) so that the end screens are reached.
 3. Score and HUD (#21, #30).
-4. Ghosts on the screen (#27, #28).
+4. Ghost modes and display done locally (#27, #28, #60); to push after agreeing with ajeloyan.
