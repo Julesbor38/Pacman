@@ -9,6 +9,12 @@ from .pathfinding import (
     first_step,
     nearest_free,
 )
+from .collision import (
+    CATCH_DISTANCE,
+    Point,
+    distance_to_origin,
+    position_of,
+)
 from .pellets import Cell
 from .player import Direction, can_move
 
@@ -94,6 +100,7 @@ class Ghost(ABC):
         self.blinky_cell = cell
         self.pacman_moving = True
         self.still_time = 0.0
+        self._offset: Point | None = None
 
     def aim(self, pacman_cell: Cell, pacman_facing: Direction,
             blinky_cell: Cell, pacman_moving: bool) -> None:
@@ -113,6 +120,52 @@ class Ghost(ABC):
     def is_dangerous(self) -> bool:
         """Return True when the ghost can hurt Pac-Man."""
         return self.mode == GhostMode.CHASE
+    
+    def touches(self, pacman_cell: Cell, pacman_direction: Direction | None, pacman_progress: float) -> bool:
+
+        """Return True when this ghost met Pac-Man since the last call.
+
+        Call it once per frame. It looks at the whole path the offset
+        between the two characters took since the previous call, so a
+        crossing is seen even when a frame is long. The first call only
+        measures the distance now.
+
+        Args:
+            pacman_cell: The (x, y) cell Pac-Man is on.
+            pacman_direction: Where Pac-Man moves, or None.
+            pacman_progress: Pac-Man's progress to the next cell, 0 to 1.
+                    
+        Returns:
+
+            True when the two characters came within CATCH_DISTANCE."""
+    
+        ghost_x, ghost_y = position_of(self.cell, self.direction, self.progress)
+        pac_x, pac_y = position_of(pacman_cell, pacman_direction, pacman_progress)
+        offset = (ghost_x - pac_x, ghost_y - pac_y)
+        previous = self._offset if self._offset is not None else offset
+        self._offset = offset
+        return distance_to_origin(previous, offset) <= CATCH_DISTANCE
+
+
+    def is_caught(self, pacman_cell: Cell, pacman_direction: Direction | None, pacman_progress: float) -> bool:
+        """Return True when this ghost kills Pac-Man on this frame.
+
+        The game calls lose_life() when this returns True. The contact is
+        still tracked in other modes, so a ghost is not missed when it
+        changes mode.
+
+        Args:
+            pacman_cell: The (x, y) cell Pac-Man is on.
+            pacman_direction: Where Pac-Man moves, or None.
+            pacman_progress: Pac-Man's progress to the next cell, 0 to 1.
+
+        Returns:
+            True when the ghost is dangerous and touches Pac-Man."""
+
+        touching = self.touches(pacman_cell, pacman_direction, pacman_progress)
+        return touching and self.is_dangerous()
+
+    
 
     @abstractmethod
     def target_cell(self, maze: list[list[int]]) -> Cell:
