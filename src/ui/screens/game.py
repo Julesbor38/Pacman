@@ -5,7 +5,13 @@ from pathlib import Path
 
 import pygame
 
-from ...game.pellets import Pellets, create_pellets
+from ...game.ghost import (
+    GHOST_CLASSES,
+    GHOST_KINDS,
+    GhostMode,
+    corner_spawn_cells,
+)
+from ...game.pellets import Cell, Pellets, create_pellets
 from ...game.player import Direction, Player, start_cell
 from ...maze import (
     PILLAR_42,
@@ -118,6 +124,26 @@ def load_pacman_sprites(cell: int) -> dict[Direction, list[pygame.Surface]]:
     return sprites
 
 
+def load_ghost_sprites(cell: int) -> dict[str, pygame.Surface]:
+    """Load the sprite of each ghost, fitted to a cell.
+
+    Read from assets/ghosts/<kind>.png and resized once here.
+
+    Args:
+        cell: Side of a maze cell, in pixels.
+
+    Returns:
+        The sprite of each ghost kind, by name.
+    """
+    sprites: dict[str, pygame.Surface] = {}
+    for kind in GHOST_KINDS:
+        image = pygame.image.load(ASSETS / "ghosts" / f"{kind}.png")
+        sprites[kind] = resize_image(image, cell)
+    blue = pygame.image.load(ASSETS / "ghosts" / "blue_ghost.png")
+    sprites["frightened"] = resize_image(blue, cell)
+    return sprites
+
+
 class GameScreen(Screen):
     """Shows the first level: maze, pac-gums, Pac-Man and level number."""
 
@@ -151,6 +177,8 @@ class GameScreen(Screen):
         self.cell = self.layout.cell
         self.maze_surface = self.build_maze_surface()
         self.pacman_sprites = load_pacman_sprites(self.cell)
+        self.ghost_sprites = load_ghost_sprites(self.cell)
+        self.ghost_spawns: list[Cell] = corner_spawn_cells(self.maze)
         icon = pygame.image.load(ASSETS / "pacman-right" / "1.png")
         self.life_icon = resize_image(icon, LIFE_ICON_SIZE)
         self.points = {
@@ -188,6 +216,10 @@ class GameScreen(Screen):
         self.facing = Direction.RIGHT
         self.mouth_time = 0.0
         self.time_left = float(self.config.level_max_time)
+        self.ghosts = [
+            ghost_class(cell)
+            for ghost_class, cell in zip(GHOST_CLASSES, self.ghost_spawns)
+        ]
 
     def lose_life(self) -> None:
         """Take one life away; respawn, or end the game at zero.
@@ -286,6 +318,27 @@ class GameScreen(Screen):
         kind = self.pellets.eat(self.player.cell)
         if kind is not None:
             self.score += self.points[kind]
+        if kind == "super":
+            for ghost in self.ghosts:
+                ghost.frighten()
+        blinky_cell = next(
+            (ghost.cell for ghost in self.ghosts if ghost.kind == "blinky"),
+            self.player.cell,
+        )
+        for ghost in self.ghosts:
+            ghost.aim(self.player.cell, self.facing, blinky_cell,
+                      self.player.direction is not None)
+            ghost.update(dt, self.maze)
+            touching = ghost.touches(self.player.cell, self.player.direction,
+                                     self.player.progress)
+            if not touching:
+                continue
+            if ghost.is_dangerous():
+                self.lose_life()
+                return
+            if ghost.mode == GhostMode.FRIGHTENED:
+                self.score += self.config.points_per_ghost
+                ghost.eaten()
         if self.pellets.is_empty():
             self.result = State.VICTORY
 
@@ -398,6 +451,19 @@ class GameScreen(Screen):
             cx, cy = self.cell_center(x, y)
             draw_circle(surface, cx, cy, super_radius, SUPER_PACGUM_COLOR)
         self.draw_hud(surface)
+        for ghost in self.ghosts:
+            if not ghost.is_visible():
+                continue
+            gx, gy = ghost.cell
+            gdx, gdy = (0, 0)
+            if ghost.direction is not None:
+                gdx, gdy = ghost.direction.value
+            gshift = ghost.progress * self.cell
+            gleft = self.layout.left + gx * self.cell + round(gdx * gshift)
+            gtop = self.layout.top + gy * self.cell + round(gdy * gshift)
+            key = ("frightened" if ghost.mode == GhostMode.FRIGHTENED
+                   else ghost.kind)
+            surface.blit(self.ghost_sprites[key], (gleft, gtop))
         x, y = self.player.cell
         dx, dy = (0, 0)
         if self.player.direction is not None:
