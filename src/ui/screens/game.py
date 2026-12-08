@@ -317,7 +317,7 @@ class GameScreen(Screen):
         if self.player.direction is not None:
             self.facing = self.player.direction
             self.mouth_time += dt
-            self.frightened_left = max(0.0, self.frightened_left - dt)
+        self.frightened_left = max(0.0, self.frightened_left - dt)
         kind = self.pellets.eat(self.player.cell)
         if kind is not None:
             self.score += self.points[kind]
