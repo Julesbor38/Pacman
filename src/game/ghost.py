@@ -33,6 +33,12 @@ ORBIT_OFFSETS = (
 )
 
 
+FRIGHTENED_TIME = 10.0
+
+FRIGHTENED_SPEED_RATIO = 0.4
+
+EATEN_TIME = 10.0
+
 class GhostMode(Enum):
     CHASE = "chase"
     FRIGHTENED = "frightened"
@@ -91,6 +97,7 @@ class Ghost(ABC):
             speed: Cells per second.
         """
         self.cell = cell
+        self.home = cell
         self.mode = GhostMode.CHASE
         self.direction: Direction | None = None
         self.progress = 0.0
@@ -100,6 +107,8 @@ class Ghost(ABC):
         self.blinky_cell = cell
         self.pacman_moving = True
         self.still_time = 0.0
+        self.frightened_left = 0.0
+        self.eaten_left = 0.0
         self._offset: Point | None = None
 
     def aim(self, pacman_cell: Cell, pacman_facing: Direction,
@@ -120,7 +129,65 @@ class Ghost(ABC):
     def is_dangerous(self) -> bool:
         """Return True when the ghost can hurt Pac-Man."""
         return self.mode == GhostMode.CHASE
+
+
+    def frighten(self, duration: float = FRIGHTENED_TIME) -> None:
+        """Make the ghost frightened for duration seconds, unless eaten.
+
+        Called by the game when Pac-Man eats a super pac-gum.
+
+        Args:
+            duration: How long the ghost stays frightened, in seconds."""
+        if self.mode == GhostMode.EATEN:
+            return
+        self.mode = GhostMode.FRIGHTENED
+        self.frightened_left = duration
+
+
+    def eaten(self) -> None:
+        """Send the ghost back to its start after Pac-Man ate it."""
+        self.mode = GhostMode.EATEN
+        self.eaten_left = EATEN_TIME
+        self.cell = self.home
+        self.direction = None
+        self.progress = 0.0
+        self._offset = None
     
+
+    def is_visible(self) -> bool:
+        """Return True when the ghost should be drawn.
+
+        Returns:
+            False while the ghost is eaten and hidden, True otherwise.
+        """
+        return self.mode != GhostMode.EATEN
+
+
+    def current_speed(self) -> float:
+        """Return the speed for the current mode, in cells per second.
+
+        Returns:
+            The normal speed, slower when frightened, faster when eaten.
+        """
+        if self.mode == GhostMode.FRIGHTENED:
+            return self.speed * FRIGHTENED_SPEED_RATIO
+        return self.speed 
+
+
+    def flee_cell(self, maze: list[list[int]]) -> Cell:
+        """Return the corner farthest from Pac-Man, to flee to.
+
+        Args:
+            maze: Wall codes of the maze, indexed maze[y][x].
+
+        Returns:
+            The free corner cell farthest from Pac-Man.
+        """
+        return max(corner_spawn_cells(maze),
+                   key=lambda corner: distance_squared(corner,
+                                                       self.pacman_cell))
+
+
     def touches(self, pacman_cell: Cell, pacman_direction: Direction | None, pacman_progress: float) -> bool:
 
         """Return True when this ghost met Pac-Man since the last call.
@@ -145,26 +212,6 @@ class Ghost(ABC):
         previous = self._offset if self._offset is not None else offset
         self._offset = offset
         return distance_to_origin(previous, offset) <= CATCH_DISTANCE
-
-
-    def is_caught(self, pacman_cell: Cell, pacman_direction: Direction | None, pacman_progress: float) -> bool:
-        """Return True when this ghost kills Pac-Man on this frame.
-
-        The game calls lose_life() when this returns True. The contact is
-        still tracked in other modes, so a ghost is not missed when it
-        changes mode.
-
-        Args:
-            pacman_cell: The (x, y) cell Pac-Man is on.
-            pacman_direction: Where Pac-Man moves, or None.
-            pacman_progress: Pac-Man's progress to the next cell, 0 to 1.
-
-        Returns:
-            True when the ghost is dangerous and touches Pac-Man."""
-
-        touching = self.touches(pacman_cell, pacman_direction, pacman_progress)
-        return touching and self.is_dangerous()
-
     
 
     @abstractmethod
@@ -207,6 +254,8 @@ class Ghost(ABC):
             The orbit cell when Pac-Man is still and the ghost orbits,
             otherwise the cell given by target_cell().
         """
+        if self.mode == GhostMode.FRIGHTENED:
+            return self.flee_cell(maze)
         if self.pacman_moving or not self.orbits_when_still:
             return self.target_cell(maze)
         return self.orbit_cell(maze)
@@ -226,6 +275,15 @@ class Ghost(ABC):
             self.still_time = 0.0
         else:
             self.still_time += dt
+        if self.mode == GhostMode.EATEN:
+            self.eaten_left -= dt
+            if self.eaten_left <= 0:
+                self.mode = GhostMode.CHASE
+            return
+        if self.mode == GhostMode.FRIGHTENED:
+            self.frightened_left -= dt
+            if self.frightened_left <= 0:
+                self.mode = GhostMode.CHASE
         if self.direction is None:
             self.choose_direction(maze)
             if self.direction is None:
