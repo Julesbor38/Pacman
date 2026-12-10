@@ -110,7 +110,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 |---|--------|-------|--------|------------|------|
 | 33 | Next level keeps score and lives, with a new seed each level | ajeloyan | Done | Medium | `load_level(index)` and `next_level()` in `game.py`: level 0 uses the config seed, the next ones a random seed; score and lives kept, timer restarted |
 | 34 | Game over and win screens | ajeloyan | In progress | Medium | victory wired (`App.end_game`); game over to wire when lives are lost |
-| 35 | Pause menu: resume or back to menu | to confirm | To do | Easy | key to decide: P or Escape |
+| 35 | Pause menu: resume or back to menu | ajeloyan | Done | Easy | `ui/screens/pause.py`: Resume and Main Menu over the frozen game; P or Escape opens and closes it |
 | 36 | At least 10 levels, all the same size | both | Done | Easy | the 10 levels are played in a row; fewer than 10 in the config are completed by the parser |
 | 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
 
@@ -181,7 +181,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 2026-12-08 | Eaten ghost hidden for 10 s on its start corner (`EATEN_TIME`), then chasing again; worth `points_per_ghost` | replaces the run back home, which let eaten ghosts catch Pac-Man again quickly |
 | Open | Durations of frightened and eaten modes as config keys | constants in `ghost.py`; needs a change in `parsing.py` |
 | Open | Super pac-gums sit in the corners where the ghosts start | a ghost still in its corner when Pac-Man arrives: eaten if frightened, lost life if chasing; to check with the team |
-| Open | Pause key: P or Escape | the instructions say Escape, but Escape returns to the menu in the game screen |
+| 2026-12-10 | P and Escape both open and close the pause; Main Menu in the pause leaves the game | P sits next to WASD, Escape is the usual key; leaving the game is a choice in the pause, not a key |
 
 ## Blocked and solved
 
@@ -417,6 +417,14 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Done: `next_level()` called when the pac-gums are eaten: loads the next level, or sets `State.VICTORY` after the last one; HUD shows "LEVEL n".
 - Tested (headless; `make lint` passes): the 10 levels in a row, 10 different mazes, score and lives kept, timer back to 90 s at each level, victory after level 10; Start Game again gives level 1 with the seed 42 maze.
 - Next step: Pac-Man and ghost speed growing with the level.
+
+### 2026-12-10 — Pause menu
+- Who: ajeloyan (with the assistant)
+- Done: `PauseScreen` in `ui/screens/pause.py`: the game drawn as it is, a black box with a blue border, "PAUSED", Resume and Main Menu; registered in `App` for `State.PAUSED`; P or Escape in the game opens it, P or Escape in it resumes.
+- Decided: the box is drawn once (`fill_rect` is per pixel, too slow at each frame); the selection goes back to Resume when the pause is left. Pac-Man and ghost speed stays the same at every level: the subject does not ask for it.
+- Blocked and solved: Escape still went to the menu: the change in `game.py` was missing.
+- Tested (headless; `make lint` passes): P and Escape open the pause; 2 seconds of pause leave the timer, Pac-Man and the ghosts unchanged; resume goes on with the same game; Main Menu then Start Game gives a new game at level 1 with 90 s; render 2.4 ms per frame in pause.
+- Next step: cheat mode.
 
 ## Open questions
 

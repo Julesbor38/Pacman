@@ -325,7 +325,7 @@ class GameScreen(Screen):
         return left, top
 
     def handle_event(self, event: pygame.event.Event) -> State | None:
-        """Steer Pac-Man with the arrows or WASD, or leave with Escape.
+        """Steer Pac-Man with the arrows or WASD, or pause with P or Escape.
 
         A direction key only sets the wanted direction: Player.step
         takes it as soon as no wall blocks it. F1, F2 and F3 switch the
@@ -335,12 +335,12 @@ class GameScreen(Screen):
             event: The pygame event to handle.
 
         Returns:
-            State.MENU when Escape is pressed, otherwise None.
+            State.PAUSED when P or Escape is pressed, otherwise None.
         """
         if event.type != pygame.KEYDOWN:
             return None
-        if event.key == pygame.K_ESCAPE:
-            return State.MENU
+        if event.key in (pygame.K_ESCAPE, pygame.K_p):
+            return State.PAUSED
         if event.key in CHEAT_KEYS:
             name = CHEAT_KEYS[event.key]
             setattr(self.cheats, name, not getattr(self.cheats, name))

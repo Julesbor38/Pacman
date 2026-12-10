@@ -11,6 +11,7 @@ from .screens.highscores import HighscoresScreen
 from ..game.highscores import Highscores
 from .screens.end_screen import EndScreen
 from .screens.game import GameScreen
+from .screens.pause import PauseScreen
 
 FPS = 60
 FRAME_TIME = 1 / FPS
@@ -53,6 +54,7 @@ class App:
             State.GAME_OVER: self.game_over,
             State.VICTORY: self.victory,
             State.PLAYING: self.game,
+            State.PAUSED: PauseScreen(self.game),
         }
         self.state = State.MENU
         self.screen = pygame.display.set_mode((width, height))
@@ -65,8 +67,8 @@ class App:
         Closing the window stops the app. When the
         current screen returns a new state, switch to it if its screen
         exists, or stop the app if the state is EXIT. Going from the menu
-        to the game starts a new game; coming back to the game from
-        another screen (the pause, later) goes on with the same one.
+        to the game starts a new game; coming back to the game from the
+        pause goes on with the same one.
         """
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
