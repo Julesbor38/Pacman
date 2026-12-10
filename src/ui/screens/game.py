@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pygame
 
+from ...game.cheats import Cheats
 from ...game.ghost import (
     FRIGHTENED_TIME,
     GHOST_CLASSES,
@@ -51,6 +52,12 @@ KEY_DIRECTIONS = {
     pygame.K_a: Direction.LEFT,
     pygame.K_RIGHT: Direction.RIGHT,
     pygame.K_d: Direction.RIGHT,
+}
+
+CHEAT_KEYS = {
+    pygame.K_F1: "invincible",
+    pygame.K_F2: "ghosts_frozen",
+    pygame.K_F3: "timer_frozen",
 }
 
 MOUTH_CYCLE = (0, 1, 2, 1)
@@ -175,6 +182,7 @@ class GameScreen(Screen):
             "pacgum": config.points_per_pacgum,
             "super": config.points_per_super_pacgum,
         }
+        self.cheats = Cheats()
         self.start()
 
     def load_level(self, index: int) -> None:
@@ -320,7 +328,8 @@ class GameScreen(Screen):
         """Steer Pac-Man with the arrows or WASD, or leave with Escape.
 
         A direction key only sets the wanted direction: Player.step
-        takes it as soon as no wall blocks it.
+        takes it as soon as no wall blocks it. F1, F2 and F3 switch the
+        test cheats on or off (see Cheats).
 
         Args:
             event: The pygame event to handle.
@@ -332,6 +341,10 @@ class GameScreen(Screen):
             return None
         if event.key == pygame.K_ESCAPE:
             return State.MENU
+        if event.key in CHEAT_KEYS:
+            name = CHEAT_KEYS[event.key]
+            setattr(self.cheats, name, not getattr(self.cheats, name))
+            return None
         if event.key in KEY_DIRECTIONS:
             self.player.wanted = KEY_DIRECTIONS[event.key]
         return None
@@ -339,8 +352,9 @@ class GameScreen(Screen):
     def update(self, dt: float) -> None:
         """Run the timer, move Pac-Man and the ghosts, then check contacts.
 
-        The time left goes down first: when it reaches 0, a life is lost
-        (see lose_life) and nothing else happens in this frame.
+        The time left goes down first, unless the timer is frozen by a
+        cheat: when it reaches 0, a life is lost (see lose_life) and
+        nothing else happens in this frame.
 
         While Pac-Man moves, he faces his direction and his mouth
         animation runs; when a wall stops him, both stay as they are.
@@ -349,18 +363,24 @@ class GameScreen(Screen):
         no longer drawn. A super pac-gum frightens every ghost for
         FRIGHTENED_TIME seconds.
 
-        Each ghost then aims (Inky needs Blinky's cell), moves, and is
-        checked against Pac-Man. A ghost eaten earlier comes back when
+        Each ghost then aims (Inky needs Blinky's cell) and moves; a ghost
+        that would land on a cell another ghost took this frame waits
+        (see wait_on_shared_cells). A ghost eaten earlier comes back when
         its hiding time is over, frightened if the frightened mode still
-        runs. Touching a chasing ghost costs a life and ends the frame;
+        runs. Then each ghost is checked against Pac-Man. Touching a
+        chasing ghost costs a life and ends the frame, unless invincible;
         touching a frightened one gives points_per_ghost and sends it
         home. When no pac-gum is left, next_level goes to the next level,
         or ends the game with a victory after the last one.
 
+        The ghost cheat (ghosts_frozen) stops the ghosts but keeps the
+        contact check.
+
         Args:
             dt: Time elapsed since the last frame, in seconds.
         """
-        self.time_left -= dt
+        if not self.cheats.timer_frozen:
+            self.time_left -= dt
         if self.time_left <= 0:
             self.lose_life()
             return
@@ -380,24 +400,50 @@ class GameScreen(Screen):
             (ghost.cell for ghost in self.ghosts if ghost.kind == "blinky"),
             self.player.cell,
         )
+        if not self.cheats.ghosts_frozen:
+            for ghost in self.ghosts:
+                if ghost.is_ready():
+                    ghost.revive(self.frightened_left)
+            starts = [(g.cell, g.direction, g.progress) for g in self.ghosts]
+            for ghost in self.ghosts:
+                ghost.aim(self.player.cell, self.facing, blinky_cell)
+                ghost.update(dt, self.maze)
+            self.wait_on_shared_cells(starts)
         for ghost in self.ghosts:
-            if ghost.is_ready():
-                ghost.revive(self.frightened_left)
-            ghost.aim(self.player.cell, self.facing, blinky_cell,
-                      self.player.direction is not None)
-            ghost.update(dt, self.maze)
             touching = ghost.touches(self.player.cell, self.player.direction,
                                      self.player.progress)
             if not touching:
                 continue
             if ghost.is_dangerous():
-                self.lose_life()
-                return
-            if ghost.mode == GhostMode.FRIGHTENED:
+                if not self.cheats.invincible:
+                    self.lose_life()
+                    return
+            elif ghost.mode == GhostMode.FRIGHTENED:
                 self.score += self.config.points_per_ghost
                 ghost.eaten()
         if self.pellets.is_empty():
             self.next_level()
+
+    def wait_on_shared_cells(
+        self, starts: list[tuple[Cell, Direction | None, float]]
+    ) -> None:
+        """Make a ghost wait a frame when it moves onto another ghost's cell.
+
+        The ghosts have just moved. A ghost that moved onto a cell where
+        another visible ghost stands goes back to where it was at the
+        start of the frame, so it waits one frame. A ghost that did not
+        move is never sent back.
+
+        Args:
+            starts: For each ghost, its cell, direction and progress at
+                the start of the frame, in the same order as self.ghosts.
+        """
+        for ghost, start in zip(self.ghosts, starts):
+            if not ghost.is_visible() or ghost.cell == start[0]:
+                continue
+            if any(other is not ghost and other.is_visible()
+                   and other.cell == ghost.cell for other in self.ghosts):
+                ghost.cell, ghost.direction, ghost.progress = start
 
     def draw_hud(self, surface: pygame.Surface) -> None:
         """Draw the HUD band above the maze.
