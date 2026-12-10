@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pygame
 
-from ...game.cheats import Cheats
+from ...game.cheats import FAST_FACTOR, Cheats
 from ...game.ghost import (
     FRIGHTENED_TIME,
     GHOST_CLASSES,
@@ -15,7 +15,7 @@ from ...game.ghost import (
     corner_spawn_cells,
 )
 from ...game.pellets import Cell, Pellets, create_pellets
-from ...game.player import Direction, Player, start_cell
+from ...game.player import PLAYER_SPEED, Direction, Player, start_cell
 from ...maze import (
     PILLAR_42,
     WALL_EAST,
@@ -58,6 +58,7 @@ CHEAT_KEYS = {
     pygame.K_F1: "invincible",
     pygame.K_F2: "ghosts_frozen",
     pygame.K_F3: "timer_frozen",
+    pygame.K_F4: "fast_pacman",
 }
 
 MOUTH_CYCLE = (0, 1, 2, 1)
@@ -345,7 +346,7 @@ class GameScreen(Screen):
             name = CHEAT_KEYS[event.key]
             setattr(self.cheats, name, not getattr(self.cheats, name))
             return None
-        if event.key == pygame.K_F4:
+        if event.key == pygame.K_F5:
             self.next_level()
             return None
         if event.key in KEY_DIRECTIONS:
@@ -387,6 +388,10 @@ class GameScreen(Screen):
         if self.time_left <= 0:
             self.lose_life()
             return
+        if self.cheats.fast_pacman:
+            self.player.speed = PLAYER_SPEED * FAST_FACTOR
+        else:
+            self.player.speed = PLAYER_SPEED
         self.player.update(dt, self.maze)
         if self.player.direction is not None:
             self.facing = self.player.direction

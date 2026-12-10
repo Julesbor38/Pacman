@@ -16,3 +16,7 @@ class Cheats:
     invincible: bool = False
     ghosts_frozen: bool = False
     timer_frozen: bool = False
+    fast_pacman: bool = False
+
+
+FAST_FACTOR = 2.0
