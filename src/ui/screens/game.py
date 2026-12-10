@@ -367,9 +367,9 @@ class GameScreen(Screen):
         no longer drawn. A super pac-gum frightens every ghost for
         FRIGHTENED_TIME seconds.
 
-        Each ghost then aims (Inky needs Blinky's cell) and moves; a ghost
-        that would land on a cell another ghost took this frame waits
-        (see wait_on_shared_cells). A ghost eaten earlier comes back when
+        Each ghost then aims (Inky needs Blinky's cell) and moves; two
+        ghosts may share a cell, as making one wait could block them
+        for good in a corridor. A ghost eaten earlier comes back when
         its hiding time is over, frightened if the frightened mode still
         runs. Then each ghost is checked against Pac-Man. Touching a
         chasing ghost costs a life and ends the frame, unless invincible;
@@ -412,11 +412,8 @@ class GameScreen(Screen):
             for ghost in self.ghosts:
                 if ghost.is_ready():
                     ghost.revive(self.frightened_left)
-            starts = [(g.cell, g.direction, g.progress) for g in self.ghosts]
-            for ghost in self.ghosts:
                 ghost.aim(self.player.cell, self.facing, blinky_cell)
                 ghost.update(dt, self.maze)
-            self.wait_on_shared_cells(starts)
         for ghost in self.ghosts:
             touching = ghost.touches(self.player.cell, self.player.direction,
                                      self.player.progress)
@@ -431,27 +428,6 @@ class GameScreen(Screen):
                 ghost.eaten()
         if self.pellets.is_empty():
             self.next_level()
-
-    def wait_on_shared_cells(
-        self, starts: list[tuple[Cell, Direction | None, float]]
-    ) -> None:
-        """Make a ghost wait a frame when it moves onto another ghost's cell.
-
-        The ghosts have just moved. A ghost that moved onto a cell where
-        another visible ghost stands goes back to where it was at the
-        start of the frame, so it waits one frame. A ghost that did not
-        move is never sent back.
-
-        Args:
-            starts: For each ghost, its cell, direction and progress at
-                the start of the frame, in the same order as self.ghosts.
-        """
-        for ghost, start in zip(self.ghosts, starts):
-            if not ghost.is_visible() or ghost.cell == start[0]:
-                continue
-            if any(other is not ghost and other.is_visible()
-                   and other.cell == ghost.cell for other in self.ghosts):
-                ghost.cell, ghost.direction, ghost.progress = start
 
     def draw_hud(self, surface: pygame.Surface) -> None:
         """Draw the HUD band above the maze.

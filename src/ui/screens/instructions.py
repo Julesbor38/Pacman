@@ -9,14 +9,19 @@ from ..decor import draw_centered, draw_frame, draw_title
 
 
 class InstructionsScreen(Screen):
-    """Screen listing the game controls, the rules and the points.
+    """Screen listing the controls, the rules, the points and the cheats.
 
     The points and level values are read from the configuration, so the
-    screen always matches the loaded config file.
+    screen always matches the loaded config file. The cheat keys are
+    shown too, so the reviewer knows they exist.
     """
 
     def __init__(self, config: Config) -> None:
         """Build the lines to display from the configuration.
+
+        lines holds the title and the main text; cheats holds the cheat
+        keys, drawn smaller at the bottom so that everything fits in the
+        window.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -26,8 +31,7 @@ class InstructionsScreen(Screen):
             "INSTRUCTIONS",
             "",
             "Arrows or WASD : move",
-            "Escape : pause",
-            "Cheat mode : soon",
+            "P or Escape : pause",
             "",
             "Eat every pacgum to clear the level",
             "Avoid the ghosts: they cost you a life",
@@ -37,6 +41,10 @@ class InstructionsScreen(Screen):
             f"Super-pacgum: {config.points_per_super_pacgum} points",
             f"Ghost: {config.points_per_ghost} points",
             f"{len(config.levels)} levels - {config.level_max_time}s each",
+        ]
+        self.cheats: list[str] = [
+            "Cheats : F1 invincible - F2 freeze ghosts",
+            "F3 freeze time - F4 speed - F5 next level",
         ]
 
     def handle_event(self, event: pygame.event.Event) -> State | None:
@@ -58,7 +66,8 @@ class InstructionsScreen(Screen):
         """Draw the frame, the first line as a title, then the other lines.
 
         The title uses draw_title (bigger, with a shadow), like the main
-        menu; every other line is centered in white.
+        menu; every other line is centered in white. The cheat keys come
+        below, smaller and in yellow, just above the hint.
 
         Args:
             surface: The surface to draw on.
@@ -69,4 +78,7 @@ class InstructionsScreen(Screen):
         for index, line in enumerate(self.lines[1:], start=1):
             draw_centered(surface, 40 + index * 32, line,
                           (255, 255, 255), self.scale)
+        for index, line in enumerate(self.cheats):
+            draw_centered(surface, 470 + index * 24, line,
+                          (255, 220, 0), 2)
         draw_centered(surface, 530, "Escape : back", (120, 120, 140), 2)

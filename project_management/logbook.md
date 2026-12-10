@@ -93,7 +93,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 29 | BFS pathing around walls | jbordelli | Done | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
 | 57 | Ghosts start in the four corners | jbordelli | Done | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
 | 58 | Ghosts never stop | jbordelli | Done | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
-| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Replaced | Medium | orbit removed; every ghost within 3 cells (`CLOSE_RANGE`) goes straight for Pac-Man; a ghost waits when it would step onto another ghost's cell (`wait_on_shared_cells`) |
+| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Replaced | Medium | orbit removed; every ghost within 3 cells (`CLOSE_RANGE`) goes straight for Pac-Man; ghosts may share a cell (`wait_on_shared_cells` removed: it could block them for good) |
 | 60 | Ghost modes: chase, frightened, eaten | jbordelli | Done | Medium | frightened 6 s at half speed, fleeing to the farthest corner; eaten ghost hidden 10 s on its corner, then chasing again |
 
 ### Phase 7 — Score and highscores
@@ -112,7 +112,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 34 | Game over and win screens | ajeloyan | In progress | Medium | victory wired (`App.end_game`); game over to wire when lives are lost |
 | 35 | Pause menu: resume or back to menu | ajeloyan | Done | Easy | `ui/screens/pause.py`: Resume and Main Menu over the frozen game; P or Escape opens and closes it |
 | 36 | At least 10 levels, all the same size | both | Done | Easy | the 10 levels are played in a row; fewer than 10 in the config are completed by the parser |
-| 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | jbordelli | In progress | Medium | `game/cheats.py`; F1 invincible, F2 ghosts frozen, F3 timer frozen, F4 next level; extra lives and speed missing; keys not shown in the game yet |
+| 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | jbordelli | Done | Medium | `game/cheats.py`; F1 invincible, F2 ghosts frozen, F3 timer frozen, F4 Pac-Man twice as fast, F5 next level; keys shown on the instructions screen (ajeloyan); no extra lives cheat (team choice) |
 
 ### Phase 9 — Quality
 
@@ -432,6 +432,13 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested (headless; `make lint` passes): F1 and F3 for 50 s: no life lost, timer stays at 90; F2 stops the ghosts; F4 nine times reaches level 10, once more gives the victory.
 - Blocked: ghosts can block each other for good. Four ghosts meeting in a corridor each step onto a cell another one just took, all go back, and the same thing happens at every frame (seen for 24 s with F1 on; without F1 a lost life resets them). To fix in `wait_on_shared_cells` (jbordelli).
 - Open: show the cheat keys in the instructions and the README, and which cheats are on in the HUD; extra lives and speed cheats; cheats stay on from one game to the next; a game finished with cheats can enter the highscores.
+
+### 2026-12-10 — Cheat keys on screen, ghost blocking fixed
+- Who: ajeloyan (with the assistant)
+- Done: instructions screen: "P or Escape : pause" and the cheat keys (F1 to F5) in a small yellow block above the hint; `wait_on_shared_cells` removed from `game.py`.
+- Decided: ghosts may share a cell; no extra lives cheat.
+- Tested (headless; `make lint` passes): 6000 frames with and without F1, with Pac-Man moving and still: no ghost stays more than 0.3 s on one cell (24 s before the fix).
+- Open: the README does not list the cheat keys yet; cheats stay on from one game to the next; a game played with cheats can enter the highscores.
 
 ## Open questions
 
