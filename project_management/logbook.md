@@ -93,7 +93,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 29 | BFS pathing around walls | jbordelli | Done | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
 | 57 | Ghosts start in the four corners | jbordelli | Done | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
 | 58 | Ghosts never stop | jbordelli | Done | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
-| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Done | Medium | `orbit_cell`: the four cells 4 away, one per second (`ORBIT_STEP`); Blinky does not orbit; values to tune in play |
+| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Replaced | Medium | orbit removed; every ghost within 3 cells (`CLOSE_RANGE`) goes straight for Pac-Man; a ghost waits when it would step onto another ghost's cell (`wait_on_shared_cells`) |
 | 60 | Ghost modes: chase, frightened, eaten | jbordelli | Done | Medium | frightened 6 s at half speed, fleeing to the farthest corner; eaten ghost hidden 10 s on its corner, then chasing again |
 
 ### Phase 7 — Score and highscores
@@ -112,7 +112,7 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | 34 | Game over and win screens | ajeloyan | In progress | Medium | victory wired (`App.end_game`); game over to wire when lives are lost |
 | 35 | Pause menu: resume or back to menu | ajeloyan | Done | Easy | `ui/screens/pause.py`: Resume and Main Menu over the frozen game; P or Escape opens and closes it |
 | 36 | At least 10 levels, all the same size | both | Done | Easy | the 10 levels are played in a row; fewer than 10 in the config are completed by the parser |
-| 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
+| 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | jbordelli | In progress | Medium | `game/cheats.py`; F1 invincible, F2 ghosts frozen, F3 timer frozen, F4 next level; extra lives and speed missing; keys not shown in the game yet |
 
 ### Phase 9 — Quality
 
@@ -426,6 +426,13 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested (headless; `make lint` passes): P and Escape open the pause; 2 seconds of pause leave the timer, Pac-Man and the ghosts unchanged; resume goes on with the same game; Main Menu then Start Game gives a new game at level 1 with 90 s; render 2.4 ms per frame in pause.
 - Next step: cheat mode.
 
+### 2026-12-10 — Review of the cheats and the new ghost rules
+- Who: ajeloyan (with the assistant)
+- Done: pause rebased on jbordelli's cheat commits (one conflict in `handle_event`, kept both the pause keys and the cheat keys); review of `cheats.py`, F1 to F4 and `wait_on_shared_cells`.
+- Tested (headless; `make lint` passes): F1 and F3 for 50 s: no life lost, timer stays at 90; F2 stops the ghosts; F4 nine times reaches level 10, once more gives the victory.
+- Blocked: ghosts can block each other for good. Four ghosts meeting in a corridor each step onto a cell another one just took, all go back, and the same thing happens at every frame (seen for 24 s with F1 on; without F1 a lost life resets them). To fix in `wait_on_shared_cells` (jbordelli).
+- Open: show the cheat keys in the instructions and the README, and which cheats are on in the HUD; extra lives and speed cheats; cheats stay on from one game to the next; a game finished with cheats can enter the highscores.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.
@@ -436,7 +443,7 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - **Clyde's rule** (beyond 8 cells he chases, closer he goes to the bottom-left corner): to confirm with the team.
 - **Ghost house**: not written yet. The corner spawns are a first rule.
 - **Collision method**: compare decimal positions (`cell + direction × progress`), not only cells, so two ghosts crossing a corridor are caught too.
-- **Orbit values**: radius 4 and one cell per second (`ORBIT_RADIUS`, `ORBIT_STEP`), to tune in play.
+- **Orbit values**: no longer used, the orbit was removed.
 
 ## Notes
 
