@@ -1,6 +1,6 @@
-"""Ghosts: logic only. Each ghost aims at a target cell with BFS."""
-from enum import Enum
+"""Ghosts: logic only. Each ghost aims at one target cell with BFS."""
 from abc import ABC, abstractmethod
+from enum import Enum
 from typing import ClassVar
 
 from .pathfinding import (
@@ -21,17 +21,8 @@ from .player import Direction, can_move
 GHOST_SPEED = 5.0
 # Clyde chases Pac-Man only while he is farther than this many cells.
 CLYDE_SHY_DISTANCE = 8
-# When Pac-Man stays still, a ghost circles him: it aims at the four
-# cells ORBIT_RADIUS away, one after the other, every ORBIT_STEP seconds.
-ORBIT_RADIUS = 4
-ORBIT_STEP = 1.0
-ORBIT_OFFSETS = (
-    (0, -ORBIT_RADIUS),
-    (ORBIT_RADIUS, 0),
-    (0, ORBIT_RADIUS),
-    (-ORBIT_RADIUS, 0),
-)
-
+# Within this many cells of Pac-Man, every ghost goes straight for him.
+CLOSE_RANGE = 3
 
 FRIGHTENED_TIME = 10.0
 
@@ -71,18 +62,19 @@ class Ghost(ABC):
     that is the only way on. A ghost never stops: when it is already on
     its target, it keeps moving to the open neighbour nearest the target.
 
-    When Pac-Man stays still, a ghost that orbits (all but Blinky) circles
-    him instead of going to target_cell().
+    When it is frightened, a ghost runs to the corner farthest from
+    Pac-Man. When it is close to Pac-Man, it goes straight for him. In
+    all other cases it uses its own target_cell().
 
     The game gives the ghost what it needs with aim() before each
-    update. Each subclass defines its own target_cell().
+    update. Each subclass defines its kind and its target_cell().
 
     Attributes:
         kind: The ghost's name, such as "blinky"; it also names its
             sprite. Each subclass sets it.
-        orbits_when_still: Whether the ghost circles Pac-Man when he
-            stays still. Each subclass may change it.
         cell: The (x, y) cell the ghost is on.
+        home: The cell the ghost starts on and comes back to when eaten.
+        mode: The GhostMode the ghost is in.
         direction: The direction the ghost moves in, or None when it
             stands still.
         progress: Part of the way to the next cell already travelled,
@@ -91,12 +83,11 @@ class Ghost(ABC):
         pacman_cell: Where Pac-Man is, as last given by aim().
         pacman_facing: The direction Pac-Man last moved in.
         blinky_cell: Where Blinky is, as last given by aim().
-        pacman_moving: Whether Pac-Man is moving, as last given by aim().
-        still_time: Seconds since Pac-Man last moved.
+        frightened_left: Seconds of frightened mode left.
+        eaten_left: Seconds the ghost stays hidden after being eaten.
     """
 
     kind: ClassVar[str]
-    orbits_when_still: ClassVar[bool] = True
 
     def __init__(self, cell: Cell, speed: float = GHOST_SPEED) -> None:
         """Place the ghost on a cell, standing still.
@@ -114,26 +105,22 @@ class Ghost(ABC):
         self.pacman_cell = cell
         self.pacman_facing = Direction.RIGHT
         self.blinky_cell = cell
-        self.pacman_moving = True
-        self.still_time = 0.0
         self.frightened_left = 0.0
         self.eaten_left = 0.0
         self._offset: Point | None = None
 
     def aim(self, pacman_cell: Cell, pacman_facing: Direction,
-            blinky_cell: Cell, pacman_moving: bool) -> None:
+            blinky_cell: Cell) -> None:
         """Give the ghost what it needs to choose its target.
 
         Args:
             pacman_cell: The (x, y) cell Pac-Man is on.
             pacman_facing: The direction Pac-Man last moved in.
             blinky_cell: The (x, y) cell Blinky is on.
-            pacman_moving: Whether Pac-Man is moving this frame.
         """
         self.pacman_cell = pacman_cell
         self.pacman_facing = pacman_facing
         self.blinky_cell = blinky_cell
-        self.pacman_moving = pacman_moving
 
     def is_dangerous(self) -> bool:
         """Return True when the ghost can hurt Pac-Man."""
@@ -258,25 +245,6 @@ class Ghost(ABC):
             A free (x, y) cell of the maze.
         """
 
-    def orbit_cell(self, maze: list[list[int]]) -> Cell:
-        """Return the next cell of the circle around Pac-Man.
-
-        The four cells ORBIT_RADIUS away are visited in turn, one every
-        ORBIT_STEP seconds. Each ghost starts at a different point of the
-        circle, so they do not all go to the same cell.
-
-        Args:
-            maze: Wall codes of the maze, indexed maze[y][x].
-
-        Returns:
-            A free (x, y) cell of the maze, on the circle.
-        """
-        index = int(self.still_time / ORBIT_STEP)
-        index += GHOST_KINDS.index(self.kind)
-        dx, dy = ORBIT_OFFSETS[index % len(ORBIT_OFFSETS)]
-        px, py = self.pacman_cell
-        return nearest_free(maze, (px + dx, py + dy))
-
     def current_target(self, maze: list[list[int]]) -> Cell:
         """Return the cell to aim at this frame.
 
@@ -284,14 +252,15 @@ class Ghost(ABC):
             maze: Wall codes of the maze, indexed maze[y][x].
 
         Returns:
-            The orbit cell when Pac-Man is still and the ghost orbits,
-            otherwise the cell given by target_cell().
+            The corner farthest from Pac-Man when frightened, Pac-Man's
+            cell when the ghost is close to him, otherwise the cell given
+            by target_cell().
         """
         if self.mode == GhostMode.FRIGHTENED:
             return self.flee_cell(maze)
-        if self.pacman_moving or not self.orbits_when_still:
-            return self.target_cell(maze)
-        return self.orbit_cell(maze)
+        if distance_squared(self.cell, self.pacman_cell) < CLOSE_RANGE ** 2:
+            return self.pacman_cell
+        return self.target_cell(maze)
 
     def update(self, dt: float, maze: list[list[int]]) -> None:
         """Move the ghost for the time elapsed since the last frame.
@@ -304,10 +273,6 @@ class Ghost(ABC):
             dt: Time elapsed since the last frame, in seconds.
             maze: Wall codes of the maze, indexed maze[y][x].
         """
-        if self.pacman_moving:
-            self.still_time = 0.0
-        else:
-            self.still_time += dt
         if self.mode == GhostMode.EATEN:
             self.eaten_left -= dt
             return
@@ -387,10 +352,9 @@ class Ghost(ABC):
 
 
 class Blinky(Ghost):
-    """Red ghost: goes straight for Pac-Man, even when he stays still."""
+    """Red ghost: goes straight for Pac-Man."""
 
     kind = "blinky"
-    orbits_when_still = False
 
     def target_cell(self, maze: list[list[int]]) -> Cell:
         """Return Pac-Man's current cell.
