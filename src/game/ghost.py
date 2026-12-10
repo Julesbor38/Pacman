@@ -41,6 +41,14 @@ EATEN_TIME = 10.0
 
 
 class GhostMode(Enum):
+    """What a ghost is doing, which decides how it moves and is drawn.
+
+    CHASE: it hunts Pac-Man and costs him a life on contact.
+    FRIGHTENED: after a super pac-gum, it is blue, slower, flees to the
+    corner farthest from Pac-Man and can be eaten.
+    EATEN: it is hidden on its start cell until EATEN_TIME is over.
+    """
+
     CHASE = "chase"
     FRIGHTENED = "frightened"
     EATEN = "eaten"
@@ -137,14 +145,19 @@ class Ghost(ABC):
         Called by the game when Pac-Man eats a super pac-gum.
 
         Args:
-            duration: How long the ghost stays frightened, in seconds."""
+            duration: How long the ghost stays frightened, in seconds.
+        """
         if self.mode == GhostMode.EATEN:
             return
         self.mode = GhostMode.FRIGHTENED
         self.frightened_left = duration
 
     def eaten(self) -> None:
-        """Send the ghost back to its start after Pac-Man ate it."""
+        """Hide the ghost on its start cell after Pac-Man ate it.
+
+        It stays hidden and still for EATEN_TIME seconds; then the game
+        calls revive().
+        """
         self.mode = GhostMode.EATEN
         self.eaten_left = EATEN_TIME
         self.cell = self.home
@@ -210,7 +223,6 @@ class Ghost(ABC):
     def touches(self, pacman_cell: Cell,
                 pacman_direction: Direction | None,
                 pacman_progress: float) -> bool:
-
         """Return True when this ghost met Pac-Man since the last call.
 
         Call it once per frame. It looks at the whole path the offset
@@ -224,8 +236,8 @@ class Ghost(ABC):
             pacman_progress: Pac-Man's progress to the next cell, 0 to 1.
 
         Returns:
-            True when the two characters came within CATCH_DISTANCE."""
-
+            True when the two characters came within CATCH_DISTANCE.
+        """
         ghost_x, ghost_y = position_of(self.cell, self.direction,
                                        self.progress)
         pac_x, pac_y = position_of(pacman_cell, pacman_direction,

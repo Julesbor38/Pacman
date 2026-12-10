@@ -1,6 +1,7 @@
-"""Game screen: the first level, with Pac-Man, pac-gums and score."""
+"""Game screen: the levels, with Pac-Man, ghosts, pac-gums and HUD."""
 
 import math
+import random
 from pathlib import Path
 
 import pygame
@@ -146,20 +147,16 @@ def load_ghost_sprites(cell: int) -> dict[str, pygame.Surface]:
 
 
 class GameScreen(Screen):
-    """Shows the first level: maze, pac-gums, Pac-Man and level number."""
+    """Shows the current level: maze, pac-gums, Pac-Man, ghosts and HUD."""
 
     def __init__(self, config: Config, width: int, height: int) -> None:
-        """Generate the first level and fit it in the window.
+        """Keep the configuration and window size, then start a game.
 
-        The cell size and the maze position come from maze_layout, so
-        the maze is as big as the window allows and centered below the
-        HUD, whatever the level size in the configuration.
-
-        Only what stays the same from one game to the next is built
-        here: the maze (the first level always uses the configuration
-        seed), its surface, Pac-Man's sprites (resized once, because
-        resize_image is slow) and the points of each kind of pac-gum.
-        The game itself is set up by start(), called at the end.
+        Only what stays the same for the whole game is built here: the
+        life icon and the points of each kind of pac-gum. Everything
+        that depends on the level (maze, sprites fitted to its cells,
+        ghosts) is built by load_level, called through start() at the
+        end, so the screen is ready to draw at once.
 
         Args:
             config: Game configuration loaded from the JSON file.
@@ -169,17 +166,9 @@ class GameScreen(Screen):
         Raises:
             MazeError: If the maze generator fails.
         """
-        level = config.levels[0]
         self.config = config
-        self.maze = make_maze(level["width"], level["height"], config.seed)
-        self.layout = maze_layout(len(self.maze[0]), len(self.maze),
-                                  width, height,
-                                  HUD_HEIGHT, MARGIN)
-        self.cell = self.layout.cell
-        self.maze_surface = self.build_maze_surface()
-        self.pacman_sprites = load_pacman_sprites(self.cell)
-        self.ghost_sprites = load_ghost_sprites(self.cell)
-        self.ghost_spawns: list[Cell] = corner_spawn_cells(self.maze)
+        self.width = width
+        self.height = height
         icon = pygame.image.load(ASSETS / "pacman-right" / "1.png")
         self.life_icon = resize_image(icon, LIFE_ICON_SIZE)
         self.points = {
@@ -188,30 +177,70 @@ class GameScreen(Screen):
         }
         self.start()
 
-    def start(self) -> None:
-        """Set up a new game on the same maze.
+    def load_level(self, index: int) -> None:
+        """Build a level of the configuration and put everyone in place.
 
-        Pac-Man is placed by respawn (which also restarts the timer),
-        every pac-gum is put back (none under Pac-Man), the score goes
-        back to 0, the lives to the configured number, and result to
-        None (game running). App calls it each time Start Game is chosen
-        from the menu.
+        The first level always uses the configuration seed, so it is the
+        same at each game; the next ones use a random seed (1 to
+        2**31 - 1, the same bounds as the config), so they change each
+        time. The cell size and the maze position come from maze_layout,
+        so the maze fits the window whatever the level size. The
+        sprites are resized again here, because the cell size changes
+        when the levels have different sizes. Then respawn places Pac-Man
+        and the ghosts and restarts the timer, and every pac-gum is put
+        back (none under Pac-Man). The score and the lives are not
+        touched: they go on from one level to the next.
+
+        Args:
+            index: Position of the level in config.levels, from 0.
+
+        Raises:
+            MazeError: If the maze generator fails.
         """
+        self.level = index
+        level = self.config.levels[index]
+        if index == 0:
+            seed = self.config.seed
+        else:
+            seed = random.randint(1, 2**31 - 1)
+        self.maze = make_maze(level["width"], level["height"], seed)
+        self.layout = maze_layout(len(self.maze[0]), len(self.maze),
+                                  self.width, self.height, HUD_HEIGHT,
+                                  MARGIN)
+        self.cell = self.layout.cell
+        self.maze_surface = self.build_maze_surface()
+        self.pacman_sprites = load_pacman_sprites(self.cell)
+        self.ghost_sprites = load_ghost_sprites(self.cell)
+        self.ghost_spawns: list[Cell] = corner_spawn_cells(self.maze)
         self.respawn()
         self.pellets: Pellets = create_pellets(
-            self.maze, self.config.pacgum, self.config.seed,
-            self.player.cell
+            self.maze, self.config.pacgum, seed, self.player.cell
         )
+
+    def start(self) -> None:
+        """Set up a new game from the first level.
+
+        The score goes back to 0, the lives to the configured number,
+        and result to None (game running); then load_level(0) builds the
+        first level. It is last because it needs nothing from the old
+        game. App calls it each time Start Game is chosen from the menu.
+
+        Raises:
+            MazeError: If the maze generator fails.
+        """
         self.score = 0
         self.lives = self.config.lives
         self.result: State | None = None
+        self.load_level(0)
 
     def respawn(self) -> None:
-        """Put Pac-Man back in the middle and restart the level timer.
+        """Put Pac-Man and the ghosts back and restart the level timer.
 
         Used at the start of a game and after each life lost. Pac-Man
         stands still on the free cell closest to the middle, facing
-        right; the pac-gums already eaten stay eaten.
+        right; the pac-gums already eaten stay eaten. The four ghosts are
+        created again in chase mode on their corner cells, and the
+        frightened mode stops.
         """
         self.player = Player(start_cell(self.maze))
         self.facing = Direction.RIGHT
@@ -234,6 +263,20 @@ class GameScreen(Screen):
             self.result = State.GAME_OVER
         else:
             self.respawn()
+
+    def next_level(self) -> None:
+        """Go to the next level, or win the game after the last one.
+
+        Called when every pac-gum of the level is eaten. The next level
+        is built by load_level, which restarts the timer and puts
+        Pac-Man and the ghosts back; the score and the lives go on.
+        After the last level of the configuration, result becomes
+        State.VICTORY and App shows the victory screen.
+        """
+        if self.level + 1 < len(self.config.levels):
+            self.load_level(self.level + 1)
+        else:
+            self.result = State.VICTORY
 
     def build_maze_surface(self) -> pygame.Surface:
         """Draw the whole maze once, so render only copies it.
@@ -294,7 +337,7 @@ class GameScreen(Screen):
         return None
 
     def update(self, dt: float) -> None:
-        """Run the timer, move Pac-Man, then let him eat a pac-gum.
+        """Run the timer, move Pac-Man and the ghosts, then check contacts.
 
         The time left goes down first: when it reaches 0, a life is lost
         (see lose_life) and nothing else happens in this frame.
@@ -303,8 +346,16 @@ class GameScreen(Screen):
         animation runs; when a wall stops him, both stay as they are.
 
         Pellets.eat removes the pac-gum, so it scores only once and is
-        no longer drawn. When none is left, result becomes
-        State.VICTORY; App sees it and shows the victory screen.
+        no longer drawn. A super pac-gum frightens every ghost for
+        FRIGHTENED_TIME seconds.
+
+        Each ghost then aims (Inky needs Blinky's cell), moves, and is
+        checked against Pac-Man. A ghost eaten earlier comes back when
+        its hiding time is over, frightened if the frightened mode still
+        runs. Touching a chasing ghost costs a life and ends the frame;
+        touching a frightened one gives points_per_ghost and sends it
+        home. When no pac-gum is left, next_level goes to the next level,
+        or ends the game with a victory after the last one.
 
         Args:
             dt: Time elapsed since the last frame, in seconds.
@@ -346,7 +397,7 @@ class GameScreen(Screen):
                 self.score += self.config.points_per_ghost
                 ghost.eaten()
         if self.pellets.is_empty():
-            self.result = State.VICTORY
+            self.next_level()
 
     def draw_hud(self, surface: pygame.Surface) -> None:
         """Draw the HUD band above the maze.
@@ -359,7 +410,7 @@ class GameScreen(Screen):
             surface: The surface to draw on.
         """
         left = MARGIN + 4
-        level_text = "LEVEL 1"
+        level_text = f"LEVEL {self.level + 1}"
         draw_text(surface, left, HUD_TEXT_Y, level_text, TEXT_COLOR,
                   TEXT_SCALE)
         self.draw_lives(surface, left + text_width(level_text, TEXT_SCALE) +
@@ -433,13 +484,15 @@ class GameScreen(Screen):
                   color, TEXT_SCALE)
 
     def render(self, surface: pygame.Surface) -> None:
-        """Draw the maze, the pac-gums, Pac-Man and the HUD.
+        """Draw the maze, the pac-gums, the HUD, the ghosts and Pac-Man.
 
         The HUD is drawn by draw_hud: level and lives on the left, time
         bar in the centre, score on the right.
 
         Pac-Man is drawn between his cell and the next one, using his
-        direction and progress, so he glides instead of jumping. The
+        direction and progress, so he glides instead of jumping; the
+        ghosts are drawn the same way, in blue while frightened and not
+        at all while eaten. Pac-Man is drawn last, on top of them. The
         score is aligned on the right edge, at the same distance as
         the level label from the left edge.
 

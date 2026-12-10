@@ -66,9 +66,9 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
 | 17 | Generate and display the maze | jbordelli | Done | Medium | `maze.py` and `ui/screens/game.py` on GitHub; `game/board.py` version not pushed |
-| 18 | Show the level number over the maze | jbordelli | Done (not pushed) | Easy | label is hard-coded to "LEVEL 1" |
+| 18 | Show the level number over the maze | jbordelli | Done | Easy | "LEVEL n" from the current level (ajeloyan) |
 | 19 | Pac-gums on the board, by percentage of free cells | jbordelli | Done | Medium | `game/pellets.py`, seeded, `pacgum` in config |
-| 20 | Win the level when all pac-gums are eaten | ajeloyan | Done | Easy | one level for now, so winning it shows the victory screen; with 10 levels it will go to the next one |
+| 20 | Win the level when all pac-gums are eaten | ajeloyan | Done | Easy | goes to the next level; the victory screen comes after the last one |
 | 21 | HUD: score, lives, time left | to confirm | To do | Easy | uses the bitmap font |
 | 22 | Decide what happens when the timer runs out | to confirm | To do | Easy | subject leaves it open |
 | 52 | Fit the maze to the window: largest cell, centered below the HUD | ajeloyan | Done | Easy | `ui/layout.py` (`maze_layout`); works for every size the config accepts (15 to 101) |
@@ -87,20 +87,20 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 26 | Ghost AI: Blinky to Pac-Man, Pinky four cells ahead, Inky mirrors Blinky through the pivot, Clyde shy near Pac-Man | jbordelli | Done (not pushed) | Hard | `game/ghost.py` (abstract `Ghost`, four subclasses), `game/pathfinding.py`; Clyde's rule to confirm |
-| 27 | Draw ghosts, with chase, frightened and eaten modes | ajeloyan (display) | Done (not pushed) | Medium | ghosts drawn in the local `game.py`: blue sprite when frightened, hidden when eaten; display to agree with ajeloyan before pushing |
-| 28 | Collisions between player and ghosts | both | Done (not pushed) | Medium | `touches()` in `game/ghost.py` and `game/collision.py`; `lose_life()` when a chasing ghost touches Pac-Man |
-| 29 | BFS pathing around walls | jbordelli | Done (not pushed) | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
-| 57 | Ghosts start in the four corners | jbordelli | Done (not pushed) | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
-| 58 | Ghosts never stop | jbordelli | Done (not pushed) | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
-| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Done (not pushed) | Medium | `orbit_cell`: the four cells 4 away, one per second (`ORBIT_STEP`); Blinky does not orbit; values to tune in play |
-| 60 | Ghost modes: chase, frightened, eaten | jbordelli | Done (not pushed) | Medium | frightened 6 s at half speed, fleeing to the farthest corner; eaten ghost hidden 10 s on its corner, then chasing again |
+| 26 | Ghost AI: Blinky to Pac-Man, Pinky four cells ahead, Inky mirrors Blinky through the pivot, Clyde shy near Pac-Man | jbordelli | Done | Hard | `game/ghost.py` (abstract `Ghost`, four subclasses), `game/pathfinding.py`; Clyde's rule to confirm |
+| 27 | Draw ghosts, with chase, frightened and eaten modes | jbordelli | Done | Medium | ghosts drawn in `game.py` (jbordelli): blue sprite when frightened, hidden when eaten |
+| 28 | Collisions between player and ghosts | both | Done | Medium | `touches()` in `game/ghost.py` and `game/collision.py`; `lose_life()` when a chasing ghost touches Pac-Man |
+| 29 | BFS pathing around walls | jbordelli | Done | Hard | `first_step` in `game/pathfinding.py`: shortest path, reverse avoided unless it is a dead end |
+| 57 | Ghosts start in the four corners | jbordelli | Done | Easy | `corner_spawn_cells`: Blinky top-left, Pinky top-right, Inky bottom-left, Clyde bottom-right; nearest free cell if a corner is the pillar |
+| 58 | Ghosts never stop | jbordelli | Done | Easy | on their target, `keep_moving` takes the open neighbour nearest the target |
+| 59 | Ghosts circle Pac-Man when he stays still | jbordelli | Done | Medium | `orbit_cell`: the four cells 4 away, one per second (`ORBIT_STEP`); Blinky does not orbit; values to tune in play |
+| 60 | Ghost modes: chase, frightened, eaten | jbordelli | Done | Medium | frightened 6 s at half speed, fleeing to the farthest corner; eaten ghost hidden 10 s on its corner, then chasing again |
 
 ### Phase 7 — Score and highscores
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 30 | Score: pac-gum, super pac-gum, ghost | ajeloyan | In progress | Easy | pac-gum and super pac-gum done, points from the config; ghost points done (not pushed): `points_per_ghost` for each frightened ghost eaten |
+| 30 | Score: pac-gum, super pac-gum, ghost | ajeloyan | In progress | Easy | pac-gum and super pac-gum done, points from the config; ghost points done: `points_per_ghost` for each frightened ghost eaten |
 | 31 | Save and load highscores as JSON, robust to file errors | ajeloyan | Done | Medium | `game/highscores.py`; a file that is not a highscore file is never overwritten; scores capped at 9 999 999 |
 | 32 | Name entry: 10 characters max, alphanumeric and spaces | ajeloyan | Done | Medium | `ui/screens/end_screen.py` |
 
@@ -108,10 +108,10 @@ Owner: jbordelli, ajeloyan, or both. "to confirm" means we still need to agree o
 
 | # | Action | Owner | Status | Difficulty | Note |
 |---|--------|-------|--------|------------|------|
-| 33 | Next level keeps score and lives, with a new seed each level | to confirm | To do | Medium | first level uses seed 42 |
+| 33 | Next level keeps score and lives, with a new seed each level | ajeloyan | Done | Medium | `load_level(index)` and `next_level()` in `game.py`: level 0 uses the config seed, the next ones a random seed; score and lives kept, timer restarted |
 | 34 | Game over and win screens | ajeloyan | In progress | Medium | victory wired (`App.end_game`); game over to wire when lives are lost |
 | 35 | Pause menu: resume or back to menu | to confirm | To do | Easy | key to decide: P or Escape |
-| 36 | At least 10 levels, all the same size | both | In progress | Easy | one entry in config, repeated 10 times; only level 1 is played for now |
+| 36 | At least 10 levels, all the same size | both | Done | Easy | the 10 levels are played in a row; fewer than 10 in the config are completed by the parser |
 | 37 | Cheat mode: invincibility, level skip, ghost freeze, extra lives, speed | both | To do | Medium | for peer review |
 
 ### Phase 9 — Quality
@@ -398,6 +398,26 @@ Entries are most recent at the bottom. Dates to be filled in for early sessions.
 - Tested: headless: super pac-gum gives four frightened ghosts; back to chase after 6 s; eaten ghost hidden at 9 s, visible again at 11 s; score +200 and lives unchanged when a frightened ghost is eaten.
 - Next step: decide what to push (`ghost.py`, `collision.py`, the display with ajeloyan); durations in config.
 
+### 2026-12-10 — Review of the ghost integration
+- Who: ajeloyan (with the assistant)
+- Done: pulled jbordelli's ghost commits; docstrings completed (`GhostMode`, `eaten`, `GameScreen`, `respawn`, `update`, `render`).
+- Tested (headless; `make lint` passes): 6000 frames with random moves on 21x15, 51x51 and 101x101 mazes, no error, lives lost on contact; frightened ghost on Pac-Man: +200, ghost hidden on its corner, back in chase after 10 s, back frightened if the frightened mode still runs; chasing ghost on Pac-Man: one life lost, ghosts back in their corners.
+- Next step: level progression with growing speed (ajeloyan).
+
+### 2026-12-10 — Levels: `load_level`
+- Who: ajeloyan (with the assistant)
+- Done: maze, layout, sprites, ghost corners, respawn and pac-gums moved from `__init__` into `load_level(index)`; `start()` resets score, lives and result, then calls `load_level(0)`.
+- Decided: level 0 keeps the config seed, the next levels use `random.randint(1, 2**31 - 1)`; sprites are resized at each level because the levels of `config.json` may have different sizes.
+- Blocked and solved: mypy "Too many arguments" on `randint(1, 2**31, - 1)` (extra comma).
+- Tested (headless; `make lint` passes): `load_level` 0 to 9 builds each maze with four ghosts; `start()` gives the same first maze again.
+- Next step: switch to the next level when the pac-gums are eaten; victory after the last level.
+
+### 2026-12-10 — Levels: next level and HUD
+- Who: ajeloyan (with the assistant)
+- Done: `next_level()` called when the pac-gums are eaten: loads the next level, or sets `State.VICTORY` after the last one; HUD shows "LEVEL n".
+- Tested (headless; `make lint` passes): the 10 levels in a row, 10 different mazes, score and lives kept, timer back to 90 s at each level, victory after level 10; Start Game again gives level 1 with the seed 42 maze.
+- Next step: Pac-Man and ghost speed growing with the level.
+
 ## Open questions
 
 - **`pacgum : 42`**: the subject does not define it. We use it as a percentage. Ask the evaluator if possible, and document the choice in the README.
@@ -420,4 +440,5 @@ See the roadmap above. Priorities for the next session:
 1. Player movement and wall collisions (#23).
 2. Wire the win and lose flow (#20, #34) so that the end screens are reached.
 3. Score and HUD (#21, #30).
-4. Ghost modes and display done locally (#27, #28, #60); to push after agreeing with ajeloyan.
+4. Ghost modes and display (#27, #28, #60): done and pushed by jbordelli.
+5. Level progression with growing speed (ajeloyan, next).
