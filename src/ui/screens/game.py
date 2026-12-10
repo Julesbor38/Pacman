@@ -345,6 +345,9 @@ class GameScreen(Screen):
             name = CHEAT_KEYS[event.key]
             setattr(self.cheats, name, not getattr(self.cheats, name))
             return None
+        if event.key == pygame.K_F4:
+            self.next_level()
+            return None
         if event.key in KEY_DIRECTIONS:
             self.player.wanted = KEY_DIRECTIONS[event.key]
         return None
