@@ -5,7 +5,7 @@ import pygame
 from .base import Screen
 from ..decor import draw_centered, draw_frame, draw_title
 from ..state import State
-from ...game.highscores import MAX_NAME_LENGTH, Highscores
+from ...game.highscores import MAX_NAME_LENGTH, MAX_SCORE, Highscores
 
 
 class EndScreen(Screen):
@@ -41,7 +41,7 @@ class EndScreen(Screen):
         Args:
             score: The final score of the game.
         """
-        self.score = score
+        self.score = min(score, MAX_SCORE)
         self.name = ""
         self.entering = self.highscores.is_highscore(score)
 
