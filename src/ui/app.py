@@ -15,8 +15,8 @@ from .screens.pause import PauseScreen
 
 FPS = 60
 FRAME_TIME = 1 / FPS
-WINDOW_WIDTH = 1600
-WINDOW_HEIGHT = 1200
+WINDOW_WIDTH = 1400
+WINDOW_HEIGHT = 1000
 
 
 class App:
